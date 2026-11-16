@@ -15,7 +15,9 @@ type HopfieldCallback = (result: HopfieldResult) => void;
 
 class SimClient {
   private ws: WebSocket | null = null;
-  private url: string = 'ws://127.0.0.1:8080';
+  private urls: string[];
+  private urlIndex: number = 0;
+  private url: string;
   private telemetryCallbacks: Set<TelemetryCallback> = new Set();
   private statusCallbacks: Set<StatusCallback> = new Set();
   private exportCallbacks: Set<ExportCallback> = new Set();
@@ -23,11 +25,34 @@ class SimClient {
   private reconnectTimer: number | null = null;
 
   constructor() {
+    this.urls = this.getDefaultUrls();
+    this.url = this.urls[0];
     this.connect();
   }
 
+  private getDefaultUrls(): string[] {
+    if (typeof window === 'undefined') {
+      return ['ws://127.0.0.1:8080'];
+    }
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.host;
+    const hostname = window.location.hostname || '127.0.0.1';
+    return [
+      `${wsProto}//${host}/ws`,
+      `${wsProto}//${hostname}:8080`,
+    ];
+  }
+
+  public getUrl(): string {
+    return this.url;
+  }
+
   public connect(url?: string) {
-    if (url) this.url = url;
+    if (url) {
+      this.url = url;
+    } else {
+      this.url = this.urls[this.urlIndex % this.urls.length];
+    }
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
@@ -36,12 +61,13 @@ class SimClient {
       this.ws = new WebSocket(this.url);
 
       this.ws.onopen = () => {
-        console.log('[SimClient] Connected to C++ simulation daemon.');
+        console.log('[SimClient] Connected to C++ simulation daemon at', this.url);
         this.notifyStatus(true);
       };
 
       this.ws.onclose = () => {
         this.notifyStatus(false);
+        this.urlIndex = (this.urlIndex + 1) % this.urls.length;
         this.scheduleReconnect();
       };
 

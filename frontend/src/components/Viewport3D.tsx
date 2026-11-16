@@ -1,8 +1,8 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { useCircuitStore } from '../store/circuitStore';
+import { useCircuitStore, CIRCUIT_DEMOS } from '../store/circuitStore';
 import { NodeData, EdgeData, EdgeHebbianStats, NodeGoldmanStats } from '../types/circuit';
 
 const NeuronNode: React.FC<{
@@ -91,56 +91,94 @@ const AxonEdge: React.FC<{
   edge: EdgeData;
   sourceNode?: NodeData;
   targetNode?: NodeData;
+  hasReverseEdge: boolean;
   isSelected: boolean;
   isSourceSpiking: boolean;
   hebbianStat?: EdgeHebbianStats;
   showHopfield: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
-}> = ({ edge, sourceNode, targetNode, isSelected, isSourceSpiking, hebbianStat, showHopfield, onClick }) => {
+}> = ({ edge, sourceNode, targetNode, hasReverseEdge, isSelected, isSourceSpiking, hebbianStat, showHopfield, onClick }) => {
   const pulseRef = useRef<THREE.Mesh>(null);
   const progressRef = useRef(0);
 
   const isExcitatory = sourceNode?.type !== 'Inhibitory';
 
-  const { curve, mid, lineObj } = useMemo(() => {
+  const {
+    curve,
+    mid,
+    strokeColor,
+    opacity,
+    tipArrowPos,
+    tipArrowQuat,
+    midArrowPos,
+    midArrowQuat,
+  } = useMemo(() => {
     if (!sourceNode || !targetNode) {
-      return { curve: null, mid: new THREE.Vector3(), lineObj: null };
+      return {
+        curve: null,
+        mid: new THREE.Vector3(),
+        strokeColor: '#38bdf8',
+        opacity: 0.7,
+        tipArrowPos: new THREE.Vector3(),
+        tipArrowQuat: new THREE.Quaternion(),
+        midArrowPos: new THREE.Vector3(),
+        midArrowQuat: new THREE.Quaternion(),
+      };
     }
     const start = new THREE.Vector3(...sourceNode.position);
     const end = new THREE.Vector3(...targetNode.position);
+    const dir = new THREE.Vector3().subVectors(end, start);
+    const len = Math.max(1e-3, dir.length());
+    const perpXZ = new THREE.Vector3(-dir.z / len, 0, dir.x / len);
+
     const m = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-    m.y += 5.5;
+    m.y += 6.2;
+    if (hasReverseEdge) {
+      m.addScaledVector(perpXZ, 7.5);
+    }
 
     const c = new THREE.QuadraticBezierCurve3(start, m, end);
-    const pts = c.getPoints(28);
-    const geom = new THREE.BufferGeometry().setFromPoints(pts);
 
     // Color based on Hebbian correlation w_ij if overlay is active, otherwise E/I type
-    let strokeColor = isExcitatory ? '#38bdf8' : '#fb7185';
-    let opacity = 0.65;
+    let col = isExcitatory ? '#38bdf8' : '#fb7185';
+    let op = 0.78;
     if (showHopfield && hebbianStat) {
       const corr = hebbianStat.hebbian_correlation;
-      opacity = 0.35 + 0.65 * Math.min(1.0, Math.abs(corr));
-      if (corr >= 0.45) strokeColor = '#34d399';       // Strong cooperative Hebbian coupling
-      else if (corr >= 0.0) strokeColor = '#fbbf24';   // Moderate positive coupling
-      else strokeColor = '#f43f5e';                    // Inhibitory / anti-correlated coupling
+      op = 0.55 + 0.45 * Math.min(1.0, Math.abs(corr));
+      if (corr >= 0.45) col = '#34d399';       // Strong cooperative Hebbian coupling
+      else if (corr >= 0.0) col = '#fbbf24';   // Moderate positive coupling
+      else col = '#f43f5e';                    // Inhibitory / anti-correlated coupling
     }
     if (isSelected) {
-      strokeColor = '#22d3ee';
-      opacity = 1.0;
+      col = '#22d3ee';
+      op = 1.0;
     }
 
-    const mat = new THREE.LineBasicMaterial({
-      color: strokeColor,
-      transparent: true,
-      opacity,
-    });
+    const up = new THREE.Vector3(0, 1, 0);
+    const tipT = Math.max(0.62, Math.min(0.87, 1.0 - 6.2 / len));
+    const tPos = c.getPoint(tipT);
+    const tTan = c.getTangent(tipT).normalize();
+    const tQuat = new THREE.Quaternion().setFromUnitVectors(up, tTan);
 
-    return { curve: c, mid: m, lineObj: new THREE.Line(geom, mat) };
+    const midT = 0.36;
+    const mPos = c.getPoint(midT);
+    const mTan = c.getTangent(midT).normalize();
+    const mQuat = new THREE.Quaternion().setFromUnitVectors(up, mTan);
+
+    return {
+      curve: c,
+      mid: m,
+      strokeColor: col,
+      opacity: op,
+      tipArrowPos: tPos,
+      tipArrowQuat: tQuat,
+      midArrowPos: mPos,
+      midArrowQuat: mQuat,
+    };
   }, [
     sourceNode?.position[0], sourceNode?.position[1], sourceNode?.position[2],
     targetNode?.position[0], targetNode?.position[1], targetNode?.position[2],
-    isExcitatory, isSelected, showHopfield, hebbianStat?.hebbian_correlation
+    hasReverseEdge, isExcitatory, isSelected, showHopfield, hebbianStat?.hebbian_correlation
   ]);
 
   useFrame((_, delta) => {
@@ -164,7 +202,7 @@ const AxonEdge: React.FC<{
     }
   });
 
-  if (!sourceNode || !targetNode || !lineObj) return null;
+  if (!sourceNode || !targetNode || !curve) return null;
 
   const hebbStr = hebbianStat
     ? (hebbianStat.hebbian_correlation >= 0 ? `+${hebbianStat.hebbian_correlation.toFixed(2)}` : hebbianStat.hebbian_correlation.toFixed(2))
@@ -172,26 +210,60 @@ const AxonEdge: React.FC<{
 
   return (
     <group>
-      {/* Memoized Axon Wire */}
-      <primitive object={lineObj} onClick={onClick} />
+      {/* 3D Axon Cable Tube */}
+      <mesh onClick={onClick}>
+        <tubeGeometry args={[curve, 24, isSelected ? 0.42 : 0.25, 8, false]} />
+        <meshStandardMaterial
+          color={strokeColor}
+          emissive={strokeColor}
+          emissiveIntensity={isSelected ? 0.45 : 0.15}
+          transparent
+          opacity={opacity}
+        />
+      </mesh>
+
+      {/* Directional Arrowhead near target soma */}
+      <mesh position={tipArrowPos} quaternion={tipArrowQuat} onClick={onClick}>
+        <coneGeometry args={[1.45, 3.6, 16]} />
+        <meshStandardMaterial
+          color={strokeColor}
+          emissive={strokeColor}
+          emissiveIntensity={0.45}
+        />
+      </mesh>
+
+      {/* Secondary Mid-Axon Directional Chevron */}
+      <mesh position={midArrowPos} quaternion={midArrowQuat} onClick={onClick}>
+        <coneGeometry args={[0.95, 2.3, 14]} />
+        <meshStandardMaterial
+          color={strokeColor}
+          emissive={strokeColor}
+          emissiveIntensity={0.35}
+          transparent
+          opacity={0.9}
+        />
+      </mesh>
 
       {/* Smooth Signal Pulse */}
       <mesh ref={pulseRef} visible={false}>
-        <sphereGeometry args={[1.1, 12, 12]} />
-        <meshBasicMaterial color={isExcitatory ? '#7dd3fc' : '#fda4af'} transparent opacity={0.85} />
+        <sphereGeometry args={[1.25, 12, 12]} />
+        <meshBasicMaterial color={isExcitatory ? '#7dd3fc' : '#fda4af'} transparent opacity={0.95} />
       </mesh>
 
-      {/* Midpoint Badge: Weight + Hebbian Coupling w_ij */}
-      <Html position={[mid.x, mid.y + 1.2, mid.z]} center distanceFactor={95}>
+      {/* Midpoint Badge: Direction + Weight + Hebbian Coupling w_ij */}
+      <Html position={[mid.x, mid.y + 1.4, mid.z]} center distanceFactor={95}>
         <div
           onClick={onClick as any}
-          className={`px-1.5 py-0.5 rounded text-[9px] font-mono cursor-pointer transition-colors flex items-center gap-1.5 ${
+          className={`px-1.5 py-0.5 rounded text-[9px] font-mono cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap ${
             isSelected
               ? 'bg-cyan-950 text-cyan-200 border border-cyan-400'
-              : 'bg-[#111620]/90 text-slate-400 border border-[#212836] hover:text-slate-200'
+              : 'bg-[#111620]/90 text-slate-300 border border-[#212836] hover:text-white'
           }`}
         >
-          <span>w:{edge.weight.toFixed(1)}</span>
+          <span className={isExcitatory ? 'text-sky-300' : 'text-rose-300'}>
+            #{edge.source}{isExcitatory ? '→' : '⊣'}#{edge.target}
+          </span>
+          <span className="text-slate-400">w:{edge.weight.toFixed(0)}</span>
           {showHopfield && hebbStr !== null && (
             <span
               className={`px-1 rounded font-bold ${
@@ -216,6 +288,7 @@ export const Viewport3D: React.FC = () => {
   const {
     nodes,
     edges,
+    activeDemoId,
     selectedNodeId,
     selectedEdgeId,
     toolMode,
@@ -230,6 +303,9 @@ export const Viewport3D: React.FC = () => {
     showHopfieldOverlay,
     setShowHopfieldOverlay,
   } = useCircuitStore();
+
+  const [showDemoGuide, setShowDemoGuide] = useState(true);
+  const activeDemo = CIRCUIT_DEMOS.find(d => d.id === activeDemoId) ?? CIRCUIT_DEMOS[0];
 
   const handlePlaneClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -324,12 +400,16 @@ export const Viewport3D: React.FC = () => {
         {edges.map((edge) => {
           const src = nodes.find(n => n.id === edge.source);
           const dst = nodes.find(n => n.id === edge.target);
+          const hasReverse = edges.some(
+            other => other.id !== edge.id && other.source === edge.target && other.target === edge.source
+          );
           return (
             <AxonEdge
               key={edge.id}
               edge={edge}
               sourceNode={src}
               targetNode={dst}
+              hasReverseEdge={hasReverse}
               isSelected={selectedEdgeId === edge.id}
               isSourceSpiking={src ? spikedSet.has(src.id) : false}
               hebbianStat={edgeStatsMap.get(edge.id)}
@@ -385,7 +465,40 @@ export const Viewport3D: React.FC = () => {
           <span className="text-cyan-400">Click anywhere on the 3D grid to place neuron.</span>
         )}
         {toolMode === 'select' && (
-          <span>Left-drag: Orbit | Right-drag: Pan | Scroll: Zoom | Click elements to inspect.</span>
+          <span>Left-drag: Orbit | Right-drag: Pan | Scroll: Zoom | Arrows show axon direction.</span>
+        )}
+      </div>
+
+      {/* Bottom-Right Guided Circuit Demo Card */}
+      <div className="absolute bottom-3 right-3 max-w-xs bg-[#0b0e14]/92 backdrop-blur border border-[#212836] rounded-lg text-[10.5px] shadow-xl">
+        <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[#1c2331] gap-3">
+          <span className="font-mono font-bold text-cyan-300 truncate">
+            Demo: {activeDemo.shortLabel}
+          </span>
+          <button
+            onClick={() => setShowDemoGuide(!showDemoGuide)}
+            className="text-[10px] font-mono text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-[#161b22]"
+          >
+            {showDemoGuide ? 'Hide' : 'Guide'}
+          </button>
+        </div>
+        {showDemoGuide && (
+          <div className="p-2.5 space-y-1.5 text-slate-300 leading-snug">
+            <div className="flex flex-wrap gap-2 text-[9.5px] font-mono pb-1 border-b border-[#1c2331]">
+              <span className="flex items-center gap-1 text-blue-300">
+                <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" /> Exc (→)
+              </span>
+              <span className="flex items-center gap-1 text-rose-300">
+                <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" /> Inh (⊣)
+              </span>
+              <span className="flex items-center gap-1 text-purple-300">
+                <span className="w-2 h-2 rounded-full bg-purple-500 inline-block" /> Tonic
+              </span>
+            </div>
+            {activeDemo.howItWorks.map((line, idx) => (
+              <p key={idx} className="text-[10px] text-slate-300">{line}</p>
+            ))}
+          </div>
         )}
       </div>
     </div>

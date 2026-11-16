@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useCircuitStore } from '../store/circuitStore';
+import { useCircuitStore, CIRCUIT_DEMOS } from '../store/circuitStore';
 import { MotifCategory } from '../types/circuit';
-import { Layers, Plus, BookmarkPlus, Trash2, Sparkles, Tag } from 'lucide-react';
+import { Layers, Plus, BookmarkPlus, Trash2, Sparkles, Tag, Play } from 'lucide-react';
 
 const CATEGORIES: MotifCategory[] = [
   'Feedforward',
@@ -12,7 +12,7 @@ const CATEGORIES: MotifCategory[] = [
 ];
 
 export const MotifLibraryPanel: React.FC = () => {
-  const { motifs, nodes, stampMotif, saveCurrentAsMotif, deleteMotif } = useCircuitStore();
+  const { motifs, nodes, stampMotif, saveCurrentAsMotif, deleteMotif, activeDemoId, loadPresetDemo } = useCircuitStore();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [newName, setNewName] = useState('');
@@ -117,6 +117,47 @@ export const MotifLibraryPanel: React.FC = () => {
           </div>
         </form>
       )}
+
+      {/* Guided Interactive Full-Circuit Demos */}
+      <div className="bg-[#0b0e14] border border-cyan-900/50 rounded-lg p-2.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold text-cyan-300 uppercase tracking-wider">
+            Interactive Circuit Demos (Replace &amp; Run)
+          </span>
+          <span className="text-[9px] font-mono text-slate-500">{CIRCUIT_DEMOS.length} presets</span>
+        </div>
+        <div className="space-y-1.5">
+          {CIRCUIT_DEMOS.map((demo) => {
+            const isActive = demo.id === activeDemoId;
+            return (
+              <div
+                key={demo.id}
+                className={`p-2 rounded border transition-colors ${
+                  isActive
+                    ? 'bg-cyan-950/35 border-cyan-500/60'
+                    : 'bg-[#111620] border-[#212836] hover:border-cyan-500/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[11px] text-slate-100">{demo.name}</span>
+                  <button
+                    onClick={() => loadPresetDemo(demo.id)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 shrink-0 transition-colors ${
+                      isActive
+                        ? 'bg-cyan-600 text-white'
+                        : 'bg-emerald-600/90 hover:bg-emerald-500 text-white'
+                    }`}
+                  >
+                    <Play className="w-2.5 h-2.5 fill-current" />
+                    {isActive ? 'Reset' : 'Load'}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400 mt-1 leading-snug">{demo.description}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Category Filter Pills */}
       <div className="flex flex-wrap gap-1">

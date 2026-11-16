@@ -35,45 +35,59 @@ int main(int argc, char* argv[]) {
 
     neuro::Session session(0.01f, 0.5f);
 
-    // Seed a default starter circuit:
-    // Neuron 1: Input Pacemaker / Driver (Excitatory)
-    // Neuron 2: Postsynaptic Excitatory Neuron
-    // Edge: Neuron 1 -> Neuron 2 (Weight: 3.5, Delay: 2.0 ms)
+    // Seed default 4-neuron Cortical Relay & Feedforward Inhibition Gate demo:
+    // #1 Sensory Input (Exc) -> #2 Relay Hub (Exc) -> #4 Readout Output (Exc)
+    // #2 -> #3 GABAergic Gate (Inh) -| #4 Readout Output, plus #1 -> #4 direct coincidence drive
     {
         neuro::NodeDescriptor n1;
         n1.id = 1;
         n1.type = neuro::NeuronType::Excitatory;
-        n1.position = {-30.0f, 0.0f, 0.0f};
+        n1.position = {-42.0f, 0.0f, 0.0f};
         session.push_command(neuro::CmdPlaceNeuron{n1});
 
         neuro::NodeDescriptor n2;
         n2.id = 2;
         n2.type = neuro::NeuronType::Excitatory;
-        n2.position = {30.0f, 0.0f, 0.0f};
+        n2.position = {0.0f, 0.0f, -22.0f};
         session.push_command(neuro::CmdPlaceNeuron{n2});
 
-        neuro::EdgeDescriptor e1;
-        e1.id = 1;
-        e1.source_id = 1;
-        e1.target_id = 2;
-        e1.weight = 4.0f;
-        e1.delay_ms = 2.0f;
+        neuro::NodeDescriptor n3;
+        n3.id = 3;
+        n3.type = neuro::NeuronType::Inhibitory;
+        n3.position = {0.0f, 0.0f, 22.0f};
+        session.push_command(neuro::CmdPlaceNeuron{n3});
+
+        neuro::NodeDescriptor n4;
+        n4.id = 4;
+        n4.type = neuro::NeuronType::Excitatory;
+        n4.position = {42.0f, 0.0f, 0.0f};
+        session.push_command(neuro::CmdPlaceNeuron{n4});
+
+        neuro::EdgeDescriptor e1{1, 1, 2, 30.0f, 0.70f, 0.0f, 0.65f};
+        neuro::EdgeDescriptor e2{2, 2, 4, 30.0f, 0.70f, 0.0f, 0.65f};
+        neuro::EdgeDescriptor e3{3, 2, 3, 28.0f, 0.65f, 0.0f, 0.75f};
+        neuro::EdgeDescriptor e4{4, 3, 4, 22.0f, 0.60f, 0.0f, 1.40f};
+        neuro::EdgeDescriptor e5{5, 1, 4, 22.0f, 0.60f, 0.0f, 1.15f};
         session.push_command(neuro::CmdConnectEdge{e1});
+        session.push_command(neuro::CmdConnectEdge{e2});
+        session.push_command(neuro::CmdConnectEdge{e3});
+        session.push_command(neuro::CmdConnectEdge{e4});
+        session.push_command(neuro::CmdConnectEdge{e5});
 
         // Set default stimulus on Neuron 1
         neuro::CmdSetStimulus stim;
         stim.target_neuron_id = 1;
         stim.waveform = neuro::StimulusWaveform::PulseTrain;
-        stim.amplitude_pa = 20.0f;
-        stim.frequency_hz = 40.0f;
-        stim.duty_cycle = 0.5f;
+        stim.amplitude_pa = 28.0f;
+        stim.frequency_hz = 45.0f;
+        stim.duty_cycle = 0.55f;
         stim.phase_deg = 0.0f;
         stim.active = true;
         session.push_command(stim);
 
-        // Set output evaluation rule on Neuron 2
+        // Set output evaluation rule on Neuron 4
         neuro::CmdSetOutputRule out;
-        out.target_neuron_id = 2;
+        out.target_neuron_id = 4;
         out.mode = neuro::OutputDecodeMode::SpikeCount;
         out.window_ms = 50.0f;
         out.threshold = 2.0f;

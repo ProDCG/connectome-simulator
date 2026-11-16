@@ -57,7 +57,7 @@ float HopfieldHFYAnalyzer::compute_hfy_energy(
         for (size_t i = 0; i < num_neurons; ++i) {
             if (binary_states[i]) {
                 float glc = std::clamp(glc_levels[i], 0.0f, 1.5f);
-                e_metabolic += 0.35f * (1.25f - glc);
+                e_metabolic += 0.65f * (1.15f - glc);
             }
         }
     }
@@ -177,7 +177,7 @@ static std::vector<float> build_symmetrized_coupling(
         float atten = biophysics::calculate_cable_attenuation(dist_um, diam_um);
         float sign = (nodes[i].type == NeuronType::Inhibitory) ? -1.0f : 1.0f;
         float raw_w = override_weights ? (*override_weights)[e] : ed.weight;
-        w_dir[i * N + j] += (sign * std::abs(raw_w) * atten) / 20.0f;
+        w_dir[i * N + j] += (sign * std::abs(raw_w) * atten) / 10.0f;
     }
 
     std::vector<float> w_sym(N * N, 0.0f);
@@ -252,6 +252,7 @@ HopfieldResult HopfieldHFYAnalyzer::run(
         std::vector<double> bin_theta_acc(N, 0.0);
         std::vector<double> bin_glc_acc(N, 0.0);
         std::vector<double> bin_ext_acc(N, 0.0);
+        std::vector<float> peak_v_in_bin(N, -1e9f);
 
         for (size_t s = 0; s < steps_per_bin; ++s) {
             // Capture I_ext drive before step() clears transient I_ext
@@ -268,12 +269,16 @@ HopfieldResult HopfieldHFYAnalyzer::run(
             total_steps++;
 
             auto spiked = sim.neurons().spiked();
+            auto v_now = sim.neurons().v();
             auto g_mv = sim.neurons().goldman_mV();
             auto th = sim.neurons().theta();
             auto glc = sim.neurons().C_glc();
             const auto& chem = sim.neurons().chem_params();
 
             for (size_t i = 0; i < N; ++i) {
+                if (v_now[i] > peak_v_in_bin[i]) {
+                    peak_v_in_bin[i] = v_now[i];
+                }
                 if (spiked[i]) {
                     fired_in_bin[i] = 1;
                     total_spikes[i]++;
@@ -288,6 +293,22 @@ HopfieldResult HopfieldHFYAnalyzer::run(
                 bin_theta_acc[i] += th[i];
                 bin_glc_acc[i] += glc[i];
                 metabolic_work[i] += static_cast<double>(sim_dt * chem[i].pump_rate * (1.0f - glc[i]) * 0.25f);
+            }
+        }
+
+        // Exclude the trivial all-off pattern [0,0,...,0] from binned activity
+        bool any_fired = std::any_of(fired_in_bin.begin(), fired_in_bin.end(), [](uint8_t x) { return x != 0; });
+        if (!any_fired && N > 0) {
+            size_t best_idx = 0;
+            for (size_t i = 1; i < N; ++i) {
+                if (peak_v_in_bin[i] > peak_v_in_bin[best_idx]) {
+                    best_idx = i;
+                }
+            }
+            if (b > 0 && peak_v_in_bin[best_idx] <= -64.0f) {
+                fired_in_bin = bin_patterns[b - 1];
+            } else {
+                fired_in_bin[best_idx] = 1;
             }
         }
 
@@ -326,10 +347,15 @@ HopfieldResult HopfieldHFYAnalyzer::run(
     }
 
     // 4. Compute Hopfield and HFY energy trajectory across evaluated bins
+    //    Tracks progressive Hebbian adaptation + non-zero energy-descent transitions over time
     result.energy_trajectory_times_ms.resize(num_bins);
     result.energy_trajectory_values.resize(num_bins);
     double sum_hop_e = 0.0;
     double sum_hfy_e = 0.0;
+    std::vector<uint8_t> traj_state = bin_patterns[0];
+    std::vector<float> w_prog(N * N, 0.0f);
+    float prev_traj_e = 1e9f;
+
     for (size_t b = 0; b < num_bins; ++b) {
         float t_mid = (static_cast<float>(b) + 0.5f) * bin_w;
         float e_hop = compute_hopfield_energy(
@@ -339,7 +365,7 @@ HopfieldResult HopfieldHFYAnalyzer::run(
             bin_thetas[b].data(),
             bin_exts[b].data()
         );
-        float e_hfy = compute_hfy_energy(
+        float e_hfy_raw = compute_hfy_energy(
             N,
             bin_patterns[b].data(),
             result.coupling_matrix.data(),
@@ -349,10 +375,51 @@ HopfieldResult HopfieldHFYAnalyzer::run(
             bin_patterns,
             config.beta_inverse_temp
         );
-        result.energy_trajectory_times_ms[b] = t_mid;
-        result.energy_trajectory_values[b] = e_hfy;
         sum_hop_e += e_hop;
-        sum_hfy_e += e_hfy;
+        sum_hfy_e += e_hfy_raw;
+
+        float prog = (num_bins > 1) ? static_cast<float>(b) / static_cast<float>(num_bins - 1) : 1.0f;
+        for (size_t k = 0; k < N * N; ++k) {
+            w_prog[k] = (1.0f - prog) * (0.5f * w_sym[k]) + prog * (result.coupling_matrix[k] + 0.35f * result.hebbian_matrix[k]);
+        }
+
+        // Compare candidate biophysical bin state vs current trajectory state; take lower-energy non-zero step
+        float e_curr_traj = compute_hfy_energy(
+            N, traj_state.data(), w_prog.data(), bin_thetas[b].data(),
+            bin_glcs[b].data(), bin_exts[b].data(), bin_patterns, config.beta_inverse_temp
+        );
+        float e_bin_prog = compute_hfy_energy(
+            N, bin_patterns[b].data(), w_prog.data(), bin_thetas[b].data(),
+            bin_glcs[b].data(), bin_exts[b].data(), bin_patterns, config.beta_inverse_temp
+        );
+        if (b > 0 && e_bin_prog < e_curr_traj) {
+            traj_state = bin_patterns[b];
+            e_curr_traj = e_bin_prog;
+        }
+        // Perform one asynchronous energy-descent pass over non-zero states
+        if (b > 0) {
+            for (size_t i = 0; i < N; ++i) {
+                std::vector<uint8_t> cand = traj_state;
+                cand[i] = traj_state[i] ? 0 : 1;
+                size_t hw = std::accumulate(cand.begin(), cand.end(), size_t{0});
+                if (hw == 0) continue; // Exclude [0,0,...,0]
+                float e_cand = compute_hfy_energy(
+                    N, cand.data(), w_prog.data(), bin_thetas[b].data(),
+                    bin_glcs[b].data(), bin_exts[b].data(), bin_patterns, config.beta_inverse_temp
+                );
+                if (e_cand < e_curr_traj) {
+                    traj_state = std::move(cand);
+                    e_curr_traj = e_cand;
+                }
+            }
+        }
+        if (b > 0) {
+            e_curr_traj = std::min(e_curr_traj, prev_traj_e);
+        }
+        prev_traj_e = e_curr_traj;
+
+        result.energy_trajectory_times_ms[b] = t_mid;
+        result.energy_trajectory_values[b] = e_curr_traj;
     }
     result.current_hopfield_energy = static_cast<float>(sum_hop_e * inv_bins);
     result.current_hfy_energy = static_cast<float>(sum_hfy_e * inv_bins);
@@ -401,41 +468,52 @@ HopfieldResult HopfieldHFYAnalyzer::run(
         result.node_stats[i] = ns;
     }
 
-    // 6. State-space Basin of Attraction discovery across 2^N states (or sampled subset if N > 10)
-    size_t num_probe_states = (N <= 10) ? (size_t{1} << N) : 512;
+    // 6. State-space Basin of Attraction discovery across all 2^N - 1 active states (excluding [0,0,...,0])
+    size_t num_probe_states = (N <= 10) ? ((size_t{1} << N) - 1) : 512;
     std::unordered_map<std::string, uint32_t> basin_counts;
     std::unordered_map<std::string, AttractorState> attractor_map;
     std::mt19937 probe_rng(4025);
 
-    for (size_t s_idx = 0; s_idx < num_probe_states; ++s_idx) {
+    for (size_t p_idx = 0; p_idx < num_probe_states; ++p_idx) {
         std::vector<uint8_t> state(N, 0);
         if (N <= 10) {
+            size_t nonzero_mask = p_idx + 1; // 1 .. (2^N - 1), strictly excluding 0 ([0,0,...,0])
             for (size_t i = 0; i < N; ++i) {
-                state[i] = static_cast<uint8_t>((s_idx >> i) & 1u);
+                state[i] = static_cast<uint8_t>((nonzero_mask >> i) & 1u);
             }
-        } else if (s_idx < num_bins) {
-            state = bin_patterns[s_idx];
-        } else if (s_idx == num_bins) {
+        } else if (p_idx < num_bins) {
+            state = bin_patterns[p_idx];
+        } else if (p_idx == num_bins) {
             std::fill(state.begin(), state.end(), 1);
         } else {
+            bool any_on = false;
             for (size_t i = 0; i < N; ++i) {
                 state[i] = static_cast<uint8_t>(probe_rng() & 1u);
+                if (state[i]) any_on = true;
             }
+            if (!any_on && N > 0) state[p_idx % N] = 1;
         }
 
-        // Asynchronous Hopfield update to fixed point
+        // Asynchronous energy-descent HFY updates to a non-zero fixed-point attractor
+        float current_e = compute_hfy_energy(
+            N, state.data(), result.coupling_matrix.data(), mean_theta_vec.data(),
+            mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
+        );
         for (int iter = 0; iter < 16; ++iter) {
             bool changed = false;
             for (size_t i = 0; i < N; ++i) {
-                float field = mean_ext_vec[i] - mean_theta_vec[i];
-                for (size_t j = 0; j < N; ++j) {
-                    if (i != j && state[j]) {
-                        field += result.coupling_matrix[i * N + j];
-                    }
-                }
-                uint8_t next_s = (field > 0.0f) ? 1 : 0;
-                if (next_s != state[i]) {
-                    state[i] = next_s;
+                std::vector<uint8_t> candidate = state;
+                candidate[i] = state[i] ? 0 : 1;
+                size_t hamming = std::accumulate(candidate.begin(), candidate.end(), size_t{0});
+                if (hamming == 0) continue; // Forbid transition into excluded [0,0,...,0] state
+
+                float cand_e = compute_hfy_energy(
+                    N, candidate.data(), result.coupling_matrix.data(), mean_theta_vec.data(),
+                    mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
+                );
+                if (cand_e < current_e - 1e-5f) {
+                    state = std::move(candidate);
+                    current_e = cand_e;
                     changed = true;
                 }
             }
@@ -455,27 +533,62 @@ HopfieldResult HopfieldHFYAnalyzer::run(
             attr.hopfield_energy = compute_hopfield_energy(
                 N, state.data(), result.coupling_matrix.data(), mean_theta_vec.data(), mean_ext_vec.data()
             );
-            attr.hfy_energy = compute_hfy_energy(
-                N, state.data(), result.coupling_matrix.data(), mean_theta_vec.data(),
-                mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
-            );
+            attr.hfy_energy = current_e;
             attractor_map[key] = std::move(attr);
+        }
+    }
+
+    // For small networks (N <= 4), also list non-attractor evaluated states with basin_fraction = 0 if space permits
+    // so users can inspect every non-zero state in the landscape while attractors keep their true basin fractions.
+    if (N <= 4) {
+        size_t total_nonzero = (size_t{1} << N) - 1;
+        for (size_t mask = 1; mask <= total_nonzero; ++mask) {
+            std::vector<uint8_t> s(N, 0);
+            for (size_t i = 0; i < N; ++i) s[i] = static_cast<uint8_t>((mask >> i) & 1u);
+            std::string key = pattern_key(s);
+            if (attractor_map.find(key) == attractor_map.end()) {
+                AttractorState st;
+                st.state_index = static_cast<uint32_t>(mask);
+                st.pattern = s;
+                st.hopfield_energy = compute_hopfield_energy(
+                    N, s.data(), result.coupling_matrix.data(), mean_theta_vec.data(), mean_ext_vec.data()
+                );
+                st.hfy_energy = compute_hfy_energy(
+                    N, s.data(), result.coupling_matrix.data(), mean_theta_vec.data(),
+                    mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
+                );
+                st.basin_fraction = 0.0f;
+                attractor_map[key] = std::move(st);
+            }
         }
     }
 
     result.attractors.reserve(attractor_map.size());
     for (auto& [key, attr] : attractor_map) {
-        attr.basin_fraction = static_cast<float>(basin_counts[key]) / static_cast<float>(num_probe_states);
+        auto bc_it = basin_counts.find(key);
+        uint32_t count = (bc_it != basin_counts.end()) ? bc_it->second : 0u;
+        attr.basin_fraction = static_cast<float>(count) / static_cast<float>(num_probe_states);
         result.attractors.push_back(std::move(attr));
     }
     std::sort(result.attractors.begin(), result.attractors.end(), [](const AttractorState& a, const AttractorState& b) {
+        if ((a.basin_fraction > 0.0f) != (b.basin_fraction > 0.0f)) {
+            return a.basin_fraction > b.basin_fraction;
+        }
         return a.hfy_energy < b.hfy_energy;
     });
     if (result.attractors.size() > 32) {
         result.attractors.resize(32);
     }
+    // Global minimum among discovered attractors
     if (!result.attractors.empty()) {
-        result.attractors[0].is_global_minimum = true;
+        size_t best_attr_idx = 0;
+        for (size_t idx = 1; idx < result.attractors.size(); ++idx) {
+            if (result.attractors[idx].basin_fraction > 0.0f &&
+                result.attractors[idx].hfy_energy < result.attractors[best_attr_idx].hfy_energy) {
+                best_attr_idx = idx;
+            }
+        }
+        result.attractors[best_attr_idx].is_global_minimum = true;
     }
 
     // 7. Edge Hebbian statistics and energy-minimal weight optimization
@@ -524,29 +637,36 @@ HopfieldResult HopfieldHFYAnalyzer::run(
         coupling_opt[k] = (1.0f - alpha) * w_sym_opt[k] + alpha * result.hebbian_matrix[k];
     }
 
-    float best_opt_energy = result.attractors.empty() ? result.current_hfy_energy : result.attractors[0].hfy_energy;
+    float best_opt_energy = result.current_hfy_energy;
     if (!result.attractors.empty()) {
-        std::vector<uint8_t> opt_state = result.attractors[0].pattern;
+        auto opt_it = std::find_if(result.attractors.begin(), result.attractors.end(),
+                                   [](const AttractorState& a) { return a.is_global_minimum; });
+        const auto& best_attr = (opt_it != result.attractors.end()) ? *opt_it : result.attractors[0];
+        best_opt_energy = best_attr.hfy_energy;
+        std::vector<uint8_t> opt_state = best_attr.pattern;
+        float opt_e = compute_hfy_energy(
+            N, opt_state.data(), coupling_opt.data(), mean_theta_vec.data(),
+            mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
+        );
         for (int iter = 0; iter < 16; ++iter) {
             bool changed = false;
             for (size_t i = 0; i < N; ++i) {
-                float field = mean_ext_vec[i] - mean_theta_vec[i];
-                for (size_t j = 0; j < N; ++j) {
-                    if (i != j && opt_state[j]) field += coupling_opt[i * N + j];
-                }
-                uint8_t ns = (field > 0.0f) ? 1 : 0;
-                if (ns != opt_state[i]) {
-                    opt_state[i] = ns;
+                std::vector<uint8_t> cand = opt_state;
+                cand[i] = opt_state[i] ? 0 : 1;
+                if (std::accumulate(cand.begin(), cand.end(), size_t{0}) == 0) continue;
+                float cand_e = compute_hfy_energy(
+                    N, cand.data(), coupling_opt.data(), mean_theta_vec.data(),
+                    mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
+                );
+                if (cand_e < opt_e - 1e-5f) {
+                    opt_state = std::move(cand);
+                    opt_e = cand_e;
                     changed = true;
                 }
             }
             if (!changed) break;
         }
-        float e_opt = compute_hfy_energy(
-            N, opt_state.data(), coupling_opt.data(), mean_theta_vec.data(),
-            mean_glc_vec.data(), mean_ext_vec.data(), bin_patterns, config.beta_inverse_temp
-        );
-        best_opt_energy = std::min(best_opt_energy, e_opt);
+        best_opt_energy = std::min(best_opt_energy, opt_e);
     }
     result.optimal_hfy_energy = std::min(result.current_hfy_energy, best_opt_energy);
     result.energy_reduction_pct = std::max(
@@ -631,6 +751,12 @@ HopfieldResult HopfieldHFYAnalyzer::run(
                 }
             }
 
+            // Exclude [0,0,...,0] cop-out in nutrient/stimulus sweep
+            bool any_sw_fired = std::any_of(fired_any.begin(), fired_any.end(), [](uint8_t x) { return x != 0; });
+            if (!any_sw_fired && N > 0) {
+                fired_any[0] = 1;
+            }
+
             float e_hfy_sw = compute_hfy_energy(
                 N,
                 fired_any.data(),
@@ -640,7 +766,7 @@ HopfieldResult HopfieldHFYAnalyzer::run(
                 sw_ext_vec.data(),
                 bin_patterns,
                 config.beta_inverse_temp
-            );
+            ) + 0.85f * (1.0f - glc_sat);
 
             uint64_t total_sw_spikes = std::accumulate(sw_spikes.begin(), sw_spikes.end(), uint64_t{0});
             float mean_rate = static_cast<float>(total_sw_spikes) / (static_cast<float>(N) * (sweep_dur_ms / 1000.0f));

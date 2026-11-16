@@ -129,7 +129,7 @@ private:
     mutable std::mutex mutex_;
     std::vector<SessionCommand> command_queue_;
 
-    std::atomic<bool> is_playing_{false};
+    std::atomic<bool> is_playing_{true};
     std::atomic<float> speed_multiplier_{1.0f};
 
     // User ID to Dense Index mapping

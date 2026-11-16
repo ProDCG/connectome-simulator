@@ -5,7 +5,7 @@ import { Activity } from 'lucide-react';
 
 export const Oscilloscope: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { selectedNodeId, voltageHistory, nodes, latestTelemetry, hopfieldResult } = useCircuitStore();
+  const { selectedNodeId, selectNode, voltageHistory, nodes, latestTelemetry, hopfieldResult } = useCircuitStore();
 
   const nodeIndex = selectedNodeId ? nodes.findIndex(n => n.id === selectedNodeId) : -1;
   const selectedNode = nodeIndex >= 0 ? nodes[nodeIndex] : undefined;
@@ -138,20 +138,38 @@ export const Oscilloscope: React.FC = () => {
     ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
     ctx.fill();
 
-  }, [history, selectedNodeId, currentGoldmanMv]);
+  }, [history, selectedNodeId, currentGoldmanMv, latestTelemetry?.step_count]);
 
   return (
     <div className="h-44 bg-[#0b0e14] border-t border-[#212836] p-2 flex flex-col select-none">
-      <div className="flex items-center justify-between px-2 mb-1">
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300">
-          <Activity className="w-3.5 h-3.5 text-cyan-400" />
-          <span>OSCILLOSCOPE: {selectedNode ? `Neuron #${selectedNode.id} (v(t))` : 'No Node Selected'}</span>
+      <div className="flex items-center justify-between px-2 mb-1 gap-2">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300 min-w-0">
+          <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+          <span className="shrink-0">OSCILLOSCOPE: {selectedNode ? `Neuron #${selectedNode.id} (v(t))` : 'No Node Selected'}</span>
+          {nodes.length > 0 && (
+            <div className="flex items-center gap-1 ml-1 overflow-x-auto">
+              {nodes.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => selectNode(n.id)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                    selectedNodeId === n.id
+                      ? 'bg-cyan-600 text-white font-bold'
+                      : 'bg-[#161b22] text-slate-400 hover:text-slate-200 border border-[#212836]'
+                  }`}
+                  title={`Monitor Neuron #${n.id} (${n.type})`}
+                >
+                  #{n.id}
+                </button>
+              ))}
+            </div>
+          )}
           {selectedNode && (
             <>
-              <span className="text-slate-600">|</span>
-              <span className="text-purple-300">E_rest: {currentGoldmanMv.toFixed(1)}mV</span>
-              <span className="text-slate-600">|</span>
-              <span className="text-emerald-300">θ_i: {currentTheta.toFixed(2)}</span>
+              <span className="text-slate-600 hidden md:inline">|</span>
+              <span className="text-purple-300 hidden md:inline">E_rest: {currentGoldmanMv.toFixed(1)}mV</span>
+              <span className="text-slate-600 hidden lg:inline">|</span>
+              <span className="text-emerald-300 hidden lg:inline">θ_i: {currentTheta.toFixed(2)}</span>
             </>
           )}
         </div>

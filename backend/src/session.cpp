@@ -187,8 +187,10 @@ void Session::rebuild_circuit() {
                 e.diameter_um = biophysics::DEFAULT_DIAMETER_MEAN_UM;
             }
 
-            // Compute biophysical travel delay: t = L / (0.6 * sqrt(d))
-            e.delay_ms = biophysics::calculate_axon_delay_ms(e.distance_um, e.diameter_um);
+            // Compute biophysical travel delay: t = L / (0.6 * sqrt(d)) if not explicitly set
+            if (e.delay_ms <= 0.0f) {
+                e.delay_ms = biophysics::calculate_axon_delay_ms(e.distance_um, e.diameter_um);
+            }
 
             // Compute spatial electrotonic cable attenuation: exp(-L / lambda(d))
             float atten = biophysics::calculate_cable_attenuation(e.distance_um, e.diameter_um);

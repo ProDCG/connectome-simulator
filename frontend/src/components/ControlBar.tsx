@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { useCircuitStore } from '../store/circuitStore';
+import { useCircuitStore, CIRCUIT_DEMOS } from '../store/circuitStore';
 import { simClient } from '../services/simClient';
 import {
   Play, Pause, StepForward, RotateCcw, Trash2,
@@ -17,6 +17,8 @@ export const ControlBar: React.FC = () => {
     isRunningHopfield,
     runHopfieldAnalysis,
     setActiveRightTab,
+    activeDemoId,
+    loadPresetDemo,
   } = useCircuitStore();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +71,7 @@ export const ControlBar: React.FC = () => {
             </h1>
             <div className="flex items-center gap-1.5 text-xs text-slate-400">
               <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : 'bg-rose-500'}`} />
-              <span className="font-mono text-[11px]">{isConnected ? 'ws://127.0.0.1:8080' : 'Disconnected'}</span>
+              <span className="font-mono text-[11px]">{isConnected ? simClient.getUrl() : 'Disconnected'}</span>
             </div>
           </div>
         </div>
@@ -135,11 +137,27 @@ export const ControlBar: React.FC = () => {
         <button
           onClick={() => setActiveRightTab('motifs')}
           className="px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-[#161b22] border-l border-[#212836] ml-1 pl-2.5 transition-colors"
-          title="Open Motif Library"
+          title="Open Motif Library & Guided Demos"
         >
           <Layers className="w-3.5 h-3.5 text-cyan-400" />
           Motifs
         </button>
+
+        <div className="flex items-center gap-1 border-l border-[#212836] ml-1 pl-2">
+          <span className="text-[10px] font-mono text-slate-400 hidden md:inline">Demo:</span>
+          <select
+            value={activeDemoId}
+            onChange={(e) => loadPresetDemo(e.target.value)}
+            className="bg-[#161b22] text-cyan-300 text-[11px] font-medium rounded px-2 py-1 border border-[#212836] focus:outline-none cursor-pointer"
+            title="Load a guided interactive neural circuit demo"
+          >
+            {CIRCUIT_DEMOS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.shortLabel}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Right: HFY Energy Action Button, Simulation Controls, Speed, Import/Export */}

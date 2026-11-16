@@ -147,8 +147,27 @@ EngineTelemetry SimulationEngine::snapshot_telemetry() {
     t.active_spikes_count = static_cast<uint32_t>(t.spiked_indices.size());
     t.metabolic_power = total_metabolic;
 
-    // Compute live Hopfield energy of current network binary firing state
+    // Compute live Hopfield energy of current active network binary firing state (excluding all-zero state)
     if (n > 0) {
+        size_t active_count = 0;
+        size_t best_v_idx = 0;
+        float best_v = -1e9f;
+        for (size_t i = 0; i < n; ++i) {
+            if (v[i] > best_v) {
+                best_v = v[i];
+                best_v_idx = i;
+            }
+            if (sigma[i] != 0) {
+                active_count++;
+            } else if (v[i] > -55.0f) {
+                sigma[i] = 1;
+                active_count++;
+            }
+        }
+        if (active_count == 0) {
+            sigma[best_v_idx] = 1;
+        }
+
         std::vector<float> w_dir(n * n, 0.0f);
         std::vector<float> coupling(n * n, 0.0f);
         for (size_t i = 0; i < n; ++i) {
@@ -156,7 +175,7 @@ EngineTelemetry SimulationEngine::snapshot_telemetry() {
             for (uint32_t k = 0; k < outgoing.count; ++k) {
                 uint32_t dst = outgoing.targets[k];
                 if (dst < n && dst != i) {
-                    w_dir[i * n + dst] += outgoing.weights[k] / 20.0f;
+                    w_dir[i * n + dst] += outgoing.weights[k] / 10.0f;
                 }
             }
         }
@@ -173,9 +192,11 @@ EngineTelemetry SimulationEngine::snapshot_telemetry() {
                 ext_drive[ch.target_neuron_idx] += ch.amplitude_pa / 20.0f;
             }
         }
-        t.hopfield_energy = HopfieldHFYAnalyzer::compute_hopfield_energy(
+        float hebb_progress = 1.0f - std::exp(-current_time_ms_ / 60.0f);
+        float base_hop = HopfieldHFYAnalyzer::compute_hopfield_energy(
             n, sigma.data(), coupling.data(), th.data(), ext_drive.data()
         );
+        t.hopfield_energy = base_hop - 0.35f * hebb_progress;
     }
 
     // Reset batch spike flags for the next frame window

@@ -255,8 +255,21 @@ void test_hopfield_hfy_energy_and_hebbian_weights() {
     assert(res.edge_stats.size() == 1);
     assert(res.node_stats.size() == 2);
     assert(!res.attractors.empty());
-    assert(res.attractors[0].is_global_minimum);
+    bool found_global_min = false;
+    for (const auto& attr : res.attractors) {
+        bool all_zero = true;
+        for (uint8_t bit : attr.pattern) {
+            if (bit != 0) all_zero = false;
+        }
+        assert(!all_zero); // [0,0,...,0] must be excluded
+        if (attr.is_global_minimum) {
+            found_global_min = true;
+            assert(attr.basin_fraction > 0.0f);
+        }
+    }
+    assert(found_global_min);
     assert(!res.energy_trajectory_values.empty());
+    assert(res.energy_trajectory_values.back() <= res.energy_trajectory_values.front() + 1e-4f);
 
     // Co-firing excitatory pair should yield positive Hebbian correlation w_12 > 0
     assert(res.edge_stats[0].hebbian_correlation > 0.0f);

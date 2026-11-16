@@ -242,8 +242,8 @@ void NeuronPopulation::on_neuron_spiked(size_t dense_idx) {
 }
 
 void NeuronPopulation::integrate_electrical(float dt) {
-    // Exponential synaptic decay factor (tau_syn = 3.0 ms): exp(-dt / 3.0)
-    const float syn_decay = std::exp(-dt / 3.0f);
+    // Exponential synaptic decay factor (tau_syn = 4.0 ms): exp(-dt / 4.0)
+    const float syn_decay = std::exp(-dt / 4.0f);
     constexpr float BASELINE_GOLDMAN_MV = -69.2775f;
     const float na_alpha = std::min(1.0f, dt / 12.0f);
 
