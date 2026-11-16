@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Slide 2 - Energy Minimization: Current System vs Hybrid HFY</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px;
+    height: 1080px;
+    background: #07090e;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 48px;
+    position: relative;
+  }
+
+  /* Grid background subtle texture */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to right, #161b26 1px, transparent 1px),
+                      linear-gradient(to bottom, #161b26 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #1e2638;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    position: relative;
+    z-index: 10;
+  }
+  .title-group h1 {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .title-badge {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .subtitle {
+    font-size: 16px;
+    color: #94a3b8;
+    margin-top: 6px;
+  }
+  .meta-tag {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: #64748b;
+    text-align: right;
+  }
+  .meta-tag strong {
+    color: #34d399;
+  }
+
+  /* Main Layout */
+  .content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    position: relative;
+    z-index: 10;
+    min-height: 0;
+  }
+
+  /* Column Containers */
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .section-card {
+    background: #0f1420;
+    border: 1px solid #1e2638;
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+  .section-card.glow-green {
+    border-color: rgba(52, 211, 153, 0.35);
+  }
+  .section-card.glow-cyan {
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .card-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .badge.emerald { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+  .badge.cyan { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+  .badge.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+
+  /* Inner elements */
+  p.desc {
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .markov-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 16px;
+    background: #080c14;
+    border: 1px solid #1a2233;
+    border-radius: 10px;
+    padding: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  /* Matrix table style */
+  table.matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    text-align: center;
+  }
+  table.matrix-table th {
+    color: #64748b;
+    padding: 4px;
+    border-bottom: 1px solid #1e2638;
+    font-weight: 600;
+  }
+  table.matrix-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid #131924;
+    color: #cbd5e1;
+  }
+  table.matrix-table td.prob-high {
+    background: rgba(16, 185, 129, 0.45);
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 4px;
+  }
+  table.matrix-table td.prob-mid {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+    border-radius: 4px;
+  }
+  table.matrix-table td.prob-low {
+    color: #64748b;
+  }
+
+  .markov-svg-box {
+    width: 140px;
+    height: 110px;
+    background: #07090e;
+    border-radius: 8px;
+    border: 1px solid #1e2638;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Hybrid pipeline diagram */
+  .pipeline-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 8px 0;
+  }
+  .flow-step {
+    background: #080c14;
+    border: 1px solid #1e2638;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .flow-step .step-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .flow-step .step-detail {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: #38bdf8;
+  }
+  .flow-arrow {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    line-height: 1;
+    margin: -4px 0;
+  }
+
+  /* Equations */
+  .code-inline {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    background: #161e2e;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #38bdf8;
+  }
+
+  .unified-banner {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.1));
+    border: 1.5px solid rgba(56, 189, 248, 0.4);
+    border-radius: 12px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  .unified-banner .formula-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .unified-banner .formula-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #34d399;
+  }
+  .unified-banner .formula-math {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .unified-banner .formula-math span.attractor { color: #38bdf8; }
+  .unified-banner .formula-math span.tradeoff { color: #fbbf24; }
+  .unified-banner .formula-math span.metabolic { color: #34d399; }
+
+  .unified-banner .summary-text {
+    max-width: 780px;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.45;
+  }
+  .unified-banner .summary-text strong {
+    color: #e2e8f0;
+  }
+
+  /* Footer bar */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #1a2233;
+    font-size: 12px;
+    color: #475569;
+    font-family: "JetBrains Mono", monospace;
+    position: relative;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="header">
+    <div class="title-group">
+      <h1>
+        Energy Minimization: Current System &amp; Hybrid HFY Extension
+        <span class="title-badge">Slide 2 of 2</span>
+      </h1>
+      <p class="subtitle">
+        Bridging Biophysical ATP Depletion &amp; Empirical Markov Attractors to Continuous Hopfield-Fenchel-Young (HFY) Models
+      </p>
+    </div>
+    <div class="meta-tag">
+      NEURO CIRCUIT STUDIO &bull; <strong>MATH4025 RESEARCH</strong><br>
+      Mason Stuart &bull; Presentation November 9, 2026
+    </div>
+  </div>
+
+  <!-- Content Grid -->
+  <div class="content">
+
+    <!-- Column 1: Current System -->
+    <div class="col">
+      <div class="section-card glow-green" style="flex: 1;">
+        <div class="card-header">
+          <h2>
+            <span style="color: #34d399;">&bull;</span>
+            Current System: Biophysical Energy &amp; Markov Dynamics
+          </h2>
+          <span class="badge emerald">Implemented &bull; 100 kHz</span>
+        </div>
+
+        <p class="desc">
+          Energy minimization in the current engine operates on two physical &amp; empirical levels:
+        </p>
+
+        <!-- 1. Metabolic Work -->
+        <div style="background: #080c14; border: 1px solid #1a2233; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong style="color: #34d399; font-size: 13px;">1. Thermodynamic / Metabolic Energy (&epsilon;<sub style="font-size:10px;">metabolic</sub>)</strong>
+            <span style="font-family:'JetBrains Mono'; font-size:11px; color:#fbbf24;">ATP Depletion</span>
+          </div>
+          <p style="font-size: 12px; color: #94a3b8; line-height: 1.45;">
+            Action potentials deduct local glucose <span class="code-inline">C_glc</span> by <span class="code-inline">&kappa;_cost</span>. When reserves fall below critical threshold, <span class="code-inline">Gate_met &rarr; 0</span>, inducing <strong>depolarization block</strong>. This physically extinguishes runaway metabolic expenditure without software intervention.
+          </p>
+        </div>
+
+        <!-- 2. Empirical Markov Attractors -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong style="color: #38bdf8; font-size: 13px;">2. Empirical Markov Attractors under Biophysical Noise</strong>
+            <span style="font-family:'JetBrains Mono'; font-size:11px; color:#38bdf8;">Ties to Slide 7</span>
+          </div>
+
+          <!-- Markov Row: 2D Diagram + 3x3 Matrix -->
+          <div class="markov-row">
+            <!-- 2D SVG Diagram -->
+            <div class="markov-svg-box">
+              <svg viewBox="0 0 140 100" style="width: 100%; height: 100%;">
+                <!-- Edges -->
+                <line x1="30" y1="25" x2="110" y2="25" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow)" />
+                <line x1="110" y1="25" x2="70" y2="82" stroke="#34d399" stroke-width="2.5" />
+                <line x1="30" y1="25" x2="70" y2="82" stroke="#fbbf24" stroke-width="1.5" />
+
+                <!-- Node 1 Exc -->
+                <circle cx="30" cy="25" r="14" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5" />
+                <text x="30" y="29" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="bold">#1</text>
+
+                <!-- Node 2 Inh -->
+                <circle cx="110" cy="25" r="14" fill="#e11d48" stroke="#fca5a5" stroke-width="1.5" />
+                <text x="110" y="29" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="bold">#2</text>
+
+                <!-- Node 3 Exc -->
+                <circle cx="70" cy="82" r="14" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5" />
+                <text x="70" y="86" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="bold">#3</text>
+
+                <!-- Labels -->
+                <text x="70" y="18" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">78%</text>
+                <text x="100" y="60" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">85%</text>
+                <text x="40" y="60" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">42%</text>
+              </svg>
+            </div>
+
+            <!-- Transition Matrix Table -->
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th>Src \ Dst</th>
+                  <th>#1 (Exc)</th>
+                  <th>#2 (Inh)</th>
+                  <th>#3 (Exc)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight: bold; color: #94a3b8;">#1</td>
+                  <td class="prob-low">&mdash;</td>
+                  <td class="prob-high">78%</td>
+                  <td class="prob-mid">42%</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; color: #94a3b8;">#2</td>
+                  <td class="prob-low">12%</td>
+                  <td class="prob-low">&mdash;</td>
+                  <td class="prob-high">85%</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; color: #94a3b8;">#3</td>
+                  <td class="prob-low">8%</td>
+                  <td class="prob-low">15%</td>
+                  <td class="prob-low">&mdash;</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p style="font-size: 11.5px; color: #94a3b8; line-height: 1.4;">
+            Across <strong>384 Monte Carlo trials</strong> (OpenMP SIMD), log-normal synaptic weights (<span class="code-inline">&sigma;_w = 0.40</span>) and axon calibers (<span class="code-inline">&sigma;_d = 0.25&mu;m</span>) converge to stable causal attractors, providing the empirical realization of Sarah &amp; Ana's Markov table (Slide 7).
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Column 2: Proposed Hybrid HFY System -->
+    <div class="col">
+      <div class="section-card glow-cyan" style="flex: 1;">
+        <div class="card-header">
+          <h2>
+            <span style="color: #38bdf8;">&bull;</span>
+            Hybrid HFY Integration: Attractor Minimization
+          </h2>
+          <span class="badge cyan">Proposed Hybrid Bridge</span>
+        </div>
+
+        <p class="desc">
+          Connecting Sarah &amp; Ana's Hopfield-Fenchel-Young (HFY) continuous model with our biophysical engine:
+        </p>
+
+        <!-- Pipeline Flow -->
+        <div class="pipeline-flow">
+          <div class="flow-step">
+            <div>
+              <div class="step-title">Stage 1: Continuous Spiking &amp; Metabolic Depletion</div>
+              <div style="font-size: 11px; color: #64748b;">Fast membrane ODEs + ATP consumption</div>
+            </div>
+            <div class="step-detail">v(t) &isin; [-75, +30] mV</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="flow-step" style="border-color: rgba(56, 189, 248, 0.4);">
+            <div>
+              <div class="step-title">Stage 2: Dynamic Biophysical Threshold Projection</div>
+              <div style="font-size: 11px; color: #64748b;">Metabolic gate shifts effective firing barrier</div>
+            </div>
+            <div class="step-detail" style="color: #fbbf24;">&theta;<sub style="font-size:10px;">i</sub><sup style="font-size:10px;">eff</sup>(t) = I_rheo / (Gate_met &middot; Gain_rec)</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="flow-step" style="border-color: rgba(168, 85, 247, 0.4);">
+            <div>
+              <div class="step-title">Stage 3: HFY Sparsemax Regularization (&tau;-Cutoff)</div>
+              <div style="font-size: 11px; color: #64748b;">Ties to Slide 9: &Omega;*(x) = &frac12;||x||&sup2;</div>
+            </div>
+            <div class="step-detail" style="color: #c084fc;">y&#770;<sub style="font-size:10px;">i</sub> = max((S<sub style="font-size:10px;">i</sub> &minus; &theta;<sub style="font-size:10px;">i</sub><sup style="font-size:10px;">eff</sup>) / &gamma; &minus; &tau;, 0)</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="flow-step" style="border-color: rgba(52, 211, 153, 0.4);">
+            <div>
+              <div class="step-title">Stage 4: Energy Descent &amp; Zero-Cost Attractor</div>
+              <div style="font-size: 11px; color: #64748b;">Slide 9 Energy Drop: E = 0.48 &rarr; -1.52</div>
+            </div>
+            <div class="step-detail" style="color: #34d399;">E_HFY &rarr; Minimum Energy Basin</div>
+          </div>
+        </div>
+
+        <p style="font-size: 12px; color: #94a3b8; line-height: 1.45; margin-top: 8px;">
+          <strong>Why the Hybrid Model is Powerful:</strong> Unlike standard HFY where threshold &tau; is an arbitrary mathematical hyperparameter, our system <em>physically grounds</em> &tau; in metabolic depletion. Starved neurons have high &theta;<sub style="font-size:10px;">i</sub><sup style="font-size:10px;">eff</sup>, strictly driving their trust weight to <strong>exact zero</strong>, cutting synaptic dissipation.
+        </p>
+
+      </div>
+    </div>
+
+    <!-- Bottom Banner: Unified Functional -->
+    <div class="unified-banner">
+      <div class="formula-box">
+        <div class="formula-title">Unified Multi-Objective Optimization Functional</div>
+        <div class="formula-math">
+          J(W) = <span class="attractor">E<sub style="font-size:12px;">HFY_attractor</sub>(W)</span> + 
+          <span class="tradeoff">&lambda;<sub style="font-size:12px;">met</sub></span> 
+          <span class="metabolic">E<sub style="font-size:12px;">metabolic</sub>(W)</span>
+        </div>
+      </div>
+      <div class="summary-text">
+        <strong>The Synthesis:</strong> Sarah and Ana presented the pure mathematical attractor descent; our software contributes the biophysical grounding. By coupling continuous Izhikevich electrophysiology with HFY energy functions, the circuit naturally balances <em>cognitive retrieval capacity</em> with <em>thermodynamic metabolic sustainability</em>.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>MATH4025 Applied Analysis &bull; Multi-Scale Neuron Modeling Frameworks</span>
+    <span>Connects to Group Deck: Slides 6-7 (Markov Chains) &amp; Slides 8-9 (HFY Energy Minimization)</span>
+    <span>Neuro Circuit Studio Simulation Suite</span>
+  </div>
+
+</body>
+</html>

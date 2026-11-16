@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Slide 1 - Simulation Setup & Electrochemical Thresholds</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px;
+    height: 1080px;
+    background: #07090e;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 48px;
+    position: relative;
+  }
+
+  /* Grid background subtle texture */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to right, #161b26 1px, transparent 1px),
+                      linear-gradient(to bottom, #161b26 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-b: 2px solid #1e2638;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 10;
+  }
+  .title-group h1 {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .title-badge {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(34, 211, 238, 0.12);
+    color: #22d3ee;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .subtitle {
+    font-size: 16px;
+    color: #94a3b8;
+    margin-top: 6px;
+  }
+  .meta-tag {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: #64748b;
+    text-align: right;
+  }
+  .meta-tag strong {
+    color: #38bdf8;
+  }
+
+  /* Main Layout */
+  .content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 28px;
+    position: relative;
+    z-index: 10;
+    min-height: 0;
+  }
+
+  /* Left Column: UI Screenshot Showcase */
+  .screenshot-card {
+    background: #0f1420;
+    border: 1px solid #243048;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+  .card-topbar {
+    background: #141a29;
+    border-bottom: 1px solid #243048;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-family: "JetBrains Mono", monospace;
+    color: #94a3b8;
+  }
+  .card-topbar .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.red { background: #f43f5e; }
+  .dot.yellow { background: #fbbf24; }
+  .dot.green { background: #10b981; }
+
+  .img-container {
+    flex: 1;
+    position: relative;
+    background: #07090e;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .img-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  /* Overlays on screenshot */
+  .callout-overlay {
+    position: absolute;
+    background: rgba(15, 20, 32, 0.92);
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+  }
+  .callout-overlay.viewport-tag {
+    top: 16px;
+    left: 16px;
+    border-color: #38bdf8;
+  }
+  .callout-overlay.inspector-tag {
+    top: 16px;
+    right: 16px;
+    border-color: #34d399;
+  }
+  .callout-overlay.oscilloscope-tag {
+    bottom: 16px;
+    left: 16px;
+    border-color: #fbbf24;
+  }
+
+  /* Right Column: Electrochemical Breakdown & Formula */
+  .details-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .info-box {
+    background: #0f1420;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 16px 20px;
+    position: relative;
+  }
+  .info-box::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+  }
+  .info-box.blue::before { background: #38bdf8; }
+  .info-box.emerald::before { background: #34d399; }
+  .info-box.amber::before { background: #fbbf24; }
+  .info-box.purple::before { background: #a855f7; }
+
+  .info-box h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .tag {
+    font-size: 10px;
+    font-family: "JetBrains Mono", monospace;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .tag.blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+  .tag.emerald { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+  .tag.amber { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+  .tag.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+
+  .info-box p {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #94a3b8;
+  }
+  .info-box ul {
+    margin-top: 6px;
+    padding-left: 18px;
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+  .code-inline {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    background: #161e2e;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #38bdf8;
+  }
+
+  /* Theoretical Bridge Formula Card */
+  .formula-card {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(168, 85, 247, 0.08));
+    border: 1.5px solid rgba(56, 189, 248, 0.4);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-top: auto;
+  }
+  .formula-card h4 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #38bdf8;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .equation {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #080c14;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid #1e2638;
+    text-align: center;
+    margin: 8px 0;
+    letter-spacing: 0.5px;
+  }
+  .equation .accent { color: #38bdf8; }
+  .equation .green { color: #34d399; }
+  .equation .rose { color: #fb7185; }
+
+  .formula-desc {
+    font-size: 11.5px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .formula-desc strong {
+    color: #e2e8f0;
+  }
+
+  /* Footer bar */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #1a2233;
+    font-size: 12px;
+    color: #475569;
+    font-family: "JetBrains Mono", monospace;
+    position: relative;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="header">
+    <div class="title-group">
+      <h1>
+        Biophysical Simulation Architecture & Threshold Mapping
+        <span class="title-badge">Slide 1 of 2</span>
+      </h1>
+      <p class="subtitle">
+        Bridging Izhikevich Membrane Electrophysiology & Chemical Micro-Domains to Hopfield Attractor Thresholds (&theta;)
+      </p>
+    </div>
+    <div class="meta-tag">
+      NEURO CIRCUIT STUDIO &bull; <strong>C++20 DAEMON</strong><br>
+      Mason Stuart &bull; MATH4025 Final Presentation
+    </div>
+  </div>
+
+  <!-- Content Grid -->
+  <div class="content">
+
+    <!-- Left: Screenshot Card -->
+    <div class="screenshot-card">
+      <div class="card-topbar">
+        <div class="dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span>NEURO CIRCUIT STUDIO &mdash; 3-Neuron Connectome Setup (100 kHz Numerical Solver)</span>
+        <span style="color: #34d399;">&bull; ws://127.0.0.1:8080 Active</span>
+      </div>
+
+      <div class="img-container">
+        <img src="file:///home/mason/projects/neuro-circuit-studio/slide_screenshot_inspector.png" alt="Neuro Circuit Studio UI">
+        
+        <div class="callout-overlay viewport-tag">
+          <strong style="color: #38bdf8;">3D Viewport:</strong> 3-Neuron Recurrent Loop (#1 Exc, #2 Inh, #3 Exc)
+        </div>
+        <div class="callout-overlay inspector-tag">
+          <strong style="color: #34d399;">Inspector:</strong> Izhikevich, Transmitter C &amp; Glucose Reserves
+        </div>
+        <div class="callout-overlay oscilloscope-tag">
+          <strong style="color: #fbbf24;">Oscilloscope:</strong> Real-time Izhikevich Action Potentials (v(t))
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Electrochemical Components -->
+    <div class="details-col">
+
+      <!-- Box 1: Electrophysiology -->
+      <div class="info-box blue">
+        <h3>
+          1. Electrophysiological Dynamics
+          <span class="tag blue">Fast Loop: dt = 0.01 ms</span>
+        </h3>
+        <p>
+          Individual neurons are integrated via the 2D Izhikevich quadratic bifurcation reduction:
+        </p>
+        <ul>
+          <li><span class="code-inline">dv/dt = 0.04v&sup2; + 5v + 140 - u + I_tot</span></li>
+          <li><span class="code-inline">du/dt = a(bv - u)</span> with reset: <span class="code-inline">if v &ge; 30mV &rarr; v&larr;c, u&larr;u+d</span></li>
+          <li>Minimal firing current (Rheobase): <span class="code-inline">I_rheo = (5 - b)&sup2; / 0.16 - 140</span></li>
+        </ul>
+      </div>
+
+      <!-- Box 2: Chemical Micro-Domain -->
+      <div class="info-box emerald">
+        <h3>
+          2. Synaptic &amp; Chemical Micro-Domain
+          <span class="tag emerald">Slow Loop: dt = 0.5 ms</span>
+        </h3>
+        <p>
+          Synapses reflect quantal exocytosis (<span class="code-inline">W &prop; Q &middot; P &middot; N</span>) and neurotransmitter reuptake:
+        </p>
+        <ul>
+          <li>Neurotransmitter kinetics: <span class="code-inline">dC/dt = -C/&tau;_clearance + Q_release &middot; &delta;(t)</span></li>
+          <li>Hill receptor cooperativity: <span class="code-inline">Gain = 1.0 + C&sup2; / (K_d&sup2; + C&sup2;)</span></li>
+          <li>Cable delays: <span class="code-inline">&tau;_delay = L / (0.6 &radic;d)</span>, Attenuation: <span class="code-inline">A = exp(-L / &lambda;)</span></li>
+        </ul>
+      </div>
+
+      <!-- Box 3: Metabolic Gating -->
+      <div class="info-box amber">
+        <h3>
+          3. Metabolic Reserves &amp; Depletion Block
+          <span class="tag amber">Thermodynamic Work</span>
+        </h3>
+        <p>
+          Repolarization hydrolyzes ATP. Glucose pool <span class="code-inline">C_glc &isin; [0, 1]</span> is tracked online:
+        </p>
+        <ul>
+          <li>Metabolic consumption: <span class="code-inline">dC_glc/dt = k_replenish(1 - C_glc) - &kappa;_cost &middot; &delta;(t)</span></li>
+          <li>Smooth Fermi-Dirac gate: <span class="code-inline">Gate_met = 1 / (1 + exp(-&beta;(C_glc - C_crit)))</span></li>
+        </ul>
+      </div>
+
+      <!-- Formula Bridge: Hopfield Threshold -->
+      <div class="formula-card">
+        <h4>
+          <span>Theoretical Bridge: Biophysics &rarr; Hopfield Threshold</span>
+          <span style="color: #cbd5e1;">Hook to Slide 2 (&theta;)</span>
+        </h4>
+        <div class="equation">
+          &theta;<sub style="font-size:12px;">i</sub><sup style="font-size:12px;">eff</sup>(t) = 
+          <span class="accent">I<sub style="font-size:11px;">rheo</sub></span> / 
+          [<span class="rose">Gate<sub style="font-size:11px;">met</sub>(C<sub style="font-size:10px;">glc</sub>)</span> &middot; 
+           <span class="green">Gain<sub style="font-size:11px;">rec</sub>(C<sub style="font-size:10px;">trans</sub>)</span>] 
+          &minus; I<sub style="font-size:11px;">base</sub>
+        </div>
+        <p class="formula-desc">
+          <strong>Key Insight:</strong> In Sarah &amp; Ana's Hopfield equation 
+          <span class="code-inline">E = -&frac12;&sum; W_ij s_i s_j + &sum; &theta;_i s_i</span>, thresholds &theta;<sub style="font-size:10px;">i</sub> are not arbitrary! When ATP depletes (<span class="code-inline">C_glc &rarr; 0</span>), <span class="code-inline">Gate_met &rarr; 0</span>, forcing <span class="code-inline">&theta;_i &rarr; +&infin;</span>. The network dynamically penalizes active firing, forcing metabolic energy minimization.
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>MATH4025 Applied Analysis &bull; Multi-Scale Neuron Modeling Frameworks</span>
+    <span>Connects to Group Deck: Slides 2 &amp; 4 (Hopfield Threshold &theta;)</span>
+    <span>Neuro Circuit Studio Simulation Suite</span>
+  </div>
+
+</body>
+</html>
