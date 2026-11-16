@@ -1,7 +1,8 @@
 import React from 'react';
 import { useCircuitStore, computeAxonBiophysics } from '../store/circuitStore';
+import { computeGoldmanPotentialMv, computeHopfieldTheta } from '../utils/hopfieldSolver';
 import { NeuronType } from '../types/circuit';
-import { Sliders, Trash2, Zap, FlaskConical, BatteryMedium, Compass, Gauge } from 'lucide-react';
+import { Sliders, Trash2, Zap, FlaskConical, BatteryMedium, Compass, Gauge, Activity } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
   const {
@@ -31,7 +32,49 @@ export const InspectorPanel: React.FC = () => {
 
   const currentGlucose = (nodeIndex >= 0 && latestTelemetry?.glucose?.[nodeIndex] !== undefined)
     ? latestTelemetry.glucose[nodeIndex]
-    : 1.0;
+    : selectedNode?.chemical.glc_max ?? 1.0;
+
+  const fallbackGoldman = selectedNode
+    ? computeGoldmanPotentialMv(
+        selectedNode.chemical.p_k_base,
+        selectedNode.chemical.p_na_base,
+        selectedNode.chemical.p_cl_base,
+        selectedNode.chemical.k_in_init,
+        selectedNode.chemical.k_out_init,
+        selectedNode.chemical.na_in_init,
+        selectedNode.chemical.na_out_init,
+        selectedNode.chemical.cl_in_init,
+        selectedNode.chemical.cl_out_init
+      )
+    : -69.28;
+
+  const currentGoldman = (nodeIndex >= 0 && latestTelemetry?.goldman_mv?.[nodeIndex] !== undefined)
+    ? latestTelemetry.goldman_mv[nodeIndex]
+    : fallbackGoldman;
+
+  const currentTheta = (nodeIndex >= 0 && latestTelemetry?.theta?.[nodeIndex] !== undefined)
+    ? latestTelemetry.theta[nodeIndex]
+    : computeHopfieldTheta(currentGoldman, currentGlucose);
+
+  const currentNaIn = (nodeIndex >= 0 && latestTelemetry?.na_in?.[nodeIndex] !== undefined)
+    ? latestTelemetry.na_in[nodeIndex]
+    : selectedNode?.chemical.na_in_init ?? 12.0;
+
+  const currentKOut = (nodeIndex >= 0 && latestTelemetry?.k_out?.[nodeIndex] !== undefined)
+    ? latestTelemetry.k_out[nodeIndex]
+    : selectedNode?.chemical.k_out_init ?? 4.0;
+
+  const currentPK = (nodeIndex >= 0 && latestTelemetry?.p_k?.[nodeIndex] !== undefined)
+    ? latestTelemetry.p_k[nodeIndex]
+    : selectedNode?.chemical.p_k_base ?? 1.0;
+
+  const currentPNa = (nodeIndex >= 0 && latestTelemetry?.p_na?.[nodeIndex] !== undefined)
+    ? latestTelemetry.p_na[nodeIndex]
+    : selectedNode?.chemical.p_na_base ?? 0.05;
+
+  const currentPCl = (nodeIndex >= 0 && latestTelemetry?.p_cl?.[nodeIndex] !== undefined)
+    ? latestTelemetry.p_cl[nodeIndex]
+    : selectedNode?.chemical.p_cl_base ?? 0.10;
 
   if (!selectedNode && !selectedEdge) {
     return (
@@ -119,7 +162,7 @@ export const InspectorPanel: React.FC = () => {
               <div className="flex items-center justify-between text-[11px] font-mono mb-1">
                 <span className="text-slate-400 flex items-center gap-1.5">
                   <BatteryMedium className={`w-3.5 h-3.5 ${currentGlucose < 0.2 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}`} />
-                  Glucose / Energy:
+                  Nutrient Saturation (Glc):
                 </span>
                 <span className={currentGlucose < 0.2 ? 'text-rose-400 font-bold' : 'text-emerald-400'}>
                   {(currentGlucose * 100).toFixed(0)}%
@@ -132,6 +175,36 @@ export const InspectorPanel: React.FC = () => {
                   }`}
                   style={{ width: `${Math.min(100, currentGlucose * 100)}%` }}
                 />
+              </div>
+            </div>
+
+            {/* Goldman Resting/Threshold Potential & Hopfield Theta */}
+            <div className="pt-2 border-t border-[#1c2331] space-y-1.5 font-mono text-[10.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-purple-400" />
+                  Goldman E_rest:
+                </span>
+                <span className="text-sky-300 font-bold">{currentGoldman.toFixed(2)} mV</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Hopfield Threshold (θ_i):</span>
+                <span className="text-purple-300 font-bold">{currentTheta.toFixed(3)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-[9.5px] text-slate-400 pt-1">
+                <div className="bg-[#111620] px-2 py-1 rounded border border-[#1c2331] flex justify-between">
+                  <span>[Na+]in:</span>
+                  <span className="text-amber-300">{currentNaIn.toFixed(1)} mM</span>
+                </div>
+                <div className="bg-[#111620] px-2 py-1 rounded border border-[#1c2331] flex justify-between">
+                  <span>[K+]out:</span>
+                  <span className="text-cyan-300">{currentKOut.toFixed(1)} mM</span>
+                </div>
+              </div>
+              <div className="flex justify-between text-[9.5px] text-slate-400 bg-[#111620] px-2 py-1 rounded border border-[#1c2331]">
+                <span>P_K: <strong className="text-slate-200">{currentPK.toFixed(2)}</strong></span>
+                <span>P_Na: <strong className="text-slate-200">{currentPNa.toFixed(3)}</strong></span>
+                <span>P_Cl: <strong className="text-slate-200">{currentPCl.toFixed(2)}</strong></span>
               </div>
             </div>
           </div>
@@ -278,6 +351,24 @@ export const InspectorPanel: React.FC = () => {
 
             <div>
               <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Nutrient Saturation Max (Glc):</span>
+                <span className="font-mono text-emerald-300">{(selectedNode.chemical.glc_max * 100).toFixed(0)}%</span>
+              </div>
+              <input
+                type="range"
+                min="0.10"
+                max="1.00"
+                step="0.05"
+                value={selectedNode.chemical.glc_max}
+                onChange={(e) => updateNode(selectedNode.id, {
+                  chemical: { ...selectedNode.chemical, glc_max: parseFloat(e.target.value) }
+                })}
+                className="w-full accent-emerald-400 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
                 <span>Energy Cost / Spike:</span>
                 <span className="font-mono text-slate-200">{selectedNode.chemical.glc_cost_per_spike.toFixed(2)}</span>
               </div>
@@ -291,6 +382,86 @@ export const InspectorPanel: React.FC = () => {
                   chemical: { ...selectedNode.chemical, glc_cost_per_spike: parseFloat(e.target.value) }
                 })}
                 className="w-full accent-cyan-400 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Goldman Permeabilities & Ion Pump Controls */}
+          <div className="space-y-2.5 pt-2 border-t border-[#212836]">
+            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-purple-400" />
+              Goldman Permeabilities &amp; ATPase Pump
+            </h3>
+
+            <div>
+              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Potassium Permeability (P_K):</span>
+                <span className="font-mono text-slate-200">{selectedNode.chemical.p_k_base.toFixed(2)}</span>
+              </div>
+              <input
+                type="range"
+                min="0.40"
+                max="2.00"
+                step="0.05"
+                value={selectedNode.chemical.p_k_base}
+                onChange={(e) => updateNode(selectedNode.id, {
+                  chemical: { ...selectedNode.chemical, p_k_base: parseFloat(e.target.value) }
+                })}
+                className="w-full accent-purple-400 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Sodium Permeability (P_Na):</span>
+                <span className="font-mono text-slate-200">{selectedNode.chemical.p_na_base.toFixed(3)}</span>
+              </div>
+              <input
+                type="range"
+                min="0.01"
+                max="0.25"
+                step="0.005"
+                value={selectedNode.chemical.p_na_base}
+                onChange={(e) => updateNode(selectedNode.id, {
+                  chemical: { ...selectedNode.chemical, p_na_base: parseFloat(e.target.value) }
+                })}
+                className="w-full accent-purple-400 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Chloride Permeability (P_Cl):</span>
+                <span className="font-mono text-slate-200">{selectedNode.chemical.p_cl_base.toFixed(2)}</span>
+              </div>
+              <input
+                type="range"
+                min="0.02"
+                max="0.40"
+                step="0.02"
+                value={selectedNode.chemical.p_cl_base}
+                onChange={(e) => updateNode(selectedNode.id, {
+                  chemical: { ...selectedNode.chemical, p_cl_base: parseFloat(e.target.value) }
+                })}
+                className="w-full accent-purple-400 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Na+/K+-ATPase Pump Rate:</span>
+                <span className="font-mono text-slate-200">{selectedNode.chemical.pump_rate.toFixed(2)}</span>
+              </div>
+              <input
+                type="range"
+                min="0.01"
+                max="0.25"
+                step="0.01"
+                value={selectedNode.chemical.pump_rate}
+                onChange={(e) => updateNode(selectedNode.id, {
+                  chemical: { ...selectedNode.chemical, pump_rate: parseFloat(e.target.value) }
+                })}
+                className="w-full accent-emerald-400 cursor-pointer"
               />
             </div>
           </div>

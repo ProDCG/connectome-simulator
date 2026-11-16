@@ -6,15 +6,17 @@ import {
   OutputRuleData,
   TelemetryFrame,
   NeuronType,
-  MonteCarloConfig,
-  MonteCarloResult,
+  HopfieldConfig,
+  HopfieldResult,
   MotifTemplate,
-  MotifCategory
+  MotifCategory,
+  LocalChemParams,
 } from '../types/circuit';
 import { simClient } from '../services/simClient';
+import { evaluateHopfieldLocally } from '../utils/hopfieldSolver';
 
 export type ToolMode = 'select' | 'place_excitatory' | 'place_inhibitory' | 'place_pacemaker' | 'wire';
-export type RightTab = 'inspector' | 'markov' | 'motifs';
+export type RightTab = 'inspector' | 'hopfield' | 'motifs';
 
 export const computeAxonBiophysics = (
   p1: [number, number, number],
@@ -25,31 +27,13 @@ export const computeAxonBiophysics = (
   const dy = p2[1] - p1[1];
   const dz = p2[2] - p1[2];
   const distUnits = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  const distUm = Math.max(20.0, distUnits * 5.0); // 1 grid unit = 5 um
+  const distUm = Math.max(20.0, distUnits * 5.0);
   const diam = Math.max(0.10, diameterUm);
-  const velocityUmPerMs = 600.0 * Math.sqrt(diam); // 0.6 m/s * sqrt(d) = 600 um/ms * sqrt(d)
+  const velocityUmPerMs = 600.0 * Math.sqrt(diam);
   const delayMs = Math.max(0.01, distUm / velocityUmPerMs);
   const lambdaUm = 800.0 * Math.sqrt(diam / 0.60);
   const attenuation = Math.exp(-distUm / lambdaUm);
   return { distUm, delayMs, velocityUmPerMs, attenuation };
-};
-
-export const calculateRequiredSimulations = (
-  numNeurons: number,
-  numEdges: number,
-  confidence: number = 0.95,
-  errorMargin: number = 0.05
-): number => {
-  const numParameters = 3 * numEdges + numNeurons;
-  if (numParameters === 0) return 0;
-  let z = 1.96;
-  if (confidence <= 0.91) z = 1.645;
-  else if (confidence >= 0.98) z = 2.576;
-  const err = Math.max(0.005, errorMargin);
-  const baseN = (z * z * 0.25) / (err * err);
-  const required = Math.floor(baseN * Math.log1p(numParameters));
-  const minRequired = 10 * numParameters;
-  return Math.max(required, minRequired);
 };
 
 interface CircuitState {
@@ -66,17 +50,18 @@ interface CircuitState {
 
   isPlaying: boolean;
   simSpeed: number;
-  dtMs: number; // Numerical integration timestep (0.01 ms = 100 kHz)
+  dtMs: number;
   isConnected: boolean;
 
   latestTelemetry: TelemetryFrame | null;
   voltageHistory: Record<number, { times: number[]; values: number[] }>;
+  energyHistory: { times: number[]; hopfield: number[]; metabolic: number[] };
 
-  // Monte Carlo & Markov Chain state
-  monteCarloConfig: MonteCarloConfig;
-  monteCarloResult: MonteCarloResult | null;
-  isRunningMonteCarlo: boolean;
-  showMarkovOverlay: boolean;
+  // Hopfield / HFY & Goldman state
+  hopfieldConfig: HopfieldConfig;
+  hopfieldResult: HopfieldResult | null;
+  isRunningHopfield: boolean;
+  showHopfieldOverlay: boolean;
 
   // Motif Library state
   motifs: MotifTemplate[];
@@ -110,11 +95,11 @@ interface CircuitState {
   clearAll: () => void;
   setSimSpeed: (speed: number) => void;
 
-  // Monte Carlo & Markov Actions
-  updateMonteCarloConfig: (partial: Partial<MonteCarloConfig>) => void;
-  runMonteCarlo: () => void;
-  setMonteCarloResult: (result: MonteCarloResult) => void;
-  setShowMarkovOverlay: (show: boolean) => void;
+  // Hopfield / HFY Actions
+  updateHopfieldConfig: (partial: Partial<HopfieldConfig>) => void;
+  runHopfieldAnalysis: (applyOptimization?: boolean) => void;
+  setHopfieldResult: (result: HopfieldResult) => void;
+  setShowHopfieldOverlay: (show: boolean) => void;
 
   // Motif Actions
   stampMotif: (motif: MotifTemplate, centerPos?: [number, number, number]) => void;
@@ -131,7 +116,7 @@ const DEFAULT_IZHIKEVICH: Record<NeuronType, any> = {
   Pacemaker:  { a: 0.02, b: 0.25, c: -65.0, d: 0.05, v_init: -65.0, u_init: -13.0 },
 };
 
-const DEFAULT_CHEM = {
+const DEFAULT_CHEM: LocalChemParams = {
   tau_clearance_ms: 3.0,
   q_release: 1.0,
   kd_saturation: 2.0,
@@ -140,6 +125,19 @@ const DEFAULT_CHEM = {
   glc_replenish_rate: 0.05,
   glc_cost_per_spike: 0.06,
   glc_crit: 0.15,
+  k_in_init: 140.0,
+  k_out_init: 4.0,
+  na_in_init: 12.0,
+  na_out_init: 145.0,
+  cl_in_init: 4.0,
+  cl_out_init: 110.0,
+  p_k_base: 1.00,
+  p_na_base: 0.05,
+  p_cl_base: 0.10,
+  delta_na_spike: 1.2,
+  delta_k_spike: 1.2,
+  delta_cl_spike: 0.2,
+  pump_rate: 0.08,
 };
 
 const BUILTIN_MOTIFS: MotifTemplate[] = [
@@ -147,7 +145,7 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
     id: 'motif_ff_exc_chain',
     name: 'Feedforward Excitatory Relay',
     category: 'Feedforward',
-    description: '3-node glutamatergic synfire chain for signal propagation across distances.',
+    description: '3-node glutamatergic synfire chain balancing signal propagation against Goldman recovery.',
     nodes: [
       { rel_id: 0, type: 'Excitatory', offset: [-30, 0, 0] },
       { rel_id: 1, type: 'Excitatory', offset: [0, 0, 0] },
@@ -157,13 +155,13 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
       { source_rel: 0, target_rel: 1, weight: 18.0, delay_ms: 1.5 },
       { source_rel: 1, target_rel: 2, weight: 18.0, delay_ms: 1.5 },
     ],
-    markov_summary: { mean_edge_prob: 0.84, reliability_score: 0.88 }
+    hfy_summary: { mean_hfy_energy: -0.82, energy_efficiency: 0.89 }
   },
   {
     id: 'motif_ffi_gate',
     name: 'Feedforward Inhibition (FFI) Gate',
     category: 'Inhibition / Gating',
-    description: 'Canonical coincidence detector: input drives both output and an inhibitory interneuron that narrows the integration window.',
+    description: 'Canonical coincidence detector: inhibitory interneuron dampens runaway excitation to minimize ATP depletion.',
     nodes: [
       { rel_id: 0, type: 'Excitatory', offset: [-28, 0, 0] },
       { rel_id: 1, type: 'Inhibitory', offset: [0, 0, -24] },
@@ -174,13 +172,13 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
       { source_rel: 0, target_rel: 1, weight: 22.0, delay_ms: 1.0 },
       { source_rel: 1, target_rel: 2, weight: 18.0, delay_ms: 1.8 },
     ],
-    markov_summary: { mean_edge_prob: 0.72, reliability_score: 0.91 }
+    hfy_summary: { mean_hfy_energy: -1.14, energy_efficiency: 0.92 }
   },
   {
     id: 'motif_ei_oscillator',
     name: 'PING E-I Gamma Oscillator',
     category: 'Feedback / Oscillator',
-    description: 'Pyramidal-Interneuron Network Gamma (PING) loop generating rhythmic bursts.',
+    description: 'Pyramidal-Interneuron Network Gamma (PING) loop cycling between attractor states.',
     nodes: [
       { rel_id: 0, type: 'Pacemaker', offset: [-20, 0, 10] },
       { rel_id: 1, type: 'Excitatory', offset: [15, 0, 15] },
@@ -191,13 +189,13 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
       { source_rel: 1, target_rel: 2, weight: 22.0, delay_ms: 1.2 },
       { source_rel: 2, target_rel: 1, weight: 20.0, delay_ms: 2.5 },
     ],
-    markov_summary: { mean_edge_prob: 0.79, reliability_score: 0.85 }
+    hfy_summary: { mean_hfy_energy: -0.64, energy_efficiency: 0.85 }
   },
   {
     id: 'motif_wta_lateral',
     name: 'Winner-Take-All Lateral Inhibition',
     category: 'Inhibition / Gating',
-    description: 'Two competing excitatory channels mutually suppressing each other via shared GABAergic pool.',
+    description: 'Sparse energy-minimalist attractor motif where lateral GABAergic pool silences losing branches.',
     nodes: [
       { rel_id: 0, type: 'Excitatory', offset: [-25, 0, -20] },
       { rel_id: 1, type: 'Excitatory', offset: [-25, 0, 20] },
@@ -213,13 +211,13 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
       { source_rel: 2, target_rel: 3, weight: 22.0, delay_ms: 1.2 },
       { source_rel: 2, target_rel: 4, weight: 22.0, delay_ms: 1.2 },
     ],
-    markov_summary: { mean_edge_prob: 0.68, reliability_score: 0.89 }
+    hfy_summary: { mean_hfy_energy: -1.48, energy_efficiency: 0.94 }
   },
   {
     id: 'motif_xor_wann',
-    name: 'Weight-Agnostic XOR Micro-Circuit',
+    name: 'Energy-Minimalist XOR Micro-Circuit',
     category: 'Logic Gate',
-    description: 'Topological XOR gate using two excitatory inputs, an intermediate disinhibitory / coincidence stage, and one readout node.',
+    description: 'Topological XOR gate tuned to minimize HFY energy across co-active inputs.',
     nodes: [
       { rel_id: 0, type: 'Excitatory', offset: [-40, 0, -22] },
       { rel_id: 1, type: 'Excitatory', offset: [-40, 0, 22] },
@@ -233,13 +231,13 @@ const BUILTIN_MOTIFS: MotifTemplate[] = [
       { source_rel: 1, target_rel: 2, weight: 14.0, delay_ms: 1.0 },
       { source_rel: 2, target_rel: 3, weight: 28.0, delay_ms: 1.2 },
     ],
-    markov_summary: { mean_edge_prob: 0.76, reliability_score: 0.93 }
+    hfy_summary: { mean_hfy_energy: -1.22, energy_efficiency: 0.91 }
   }
 ];
 
 const loadStoredMotifs = (): MotifTemplate[] => {
   try {
-    const raw = localStorage.getItem('neuro_custom_motifs_v1');
+    const raw = localStorage.getItem('neuro_custom_motifs_v2');
     if (raw) {
       const custom = JSON.parse(raw) as MotifTemplate[];
       return [...BUILTIN_MOTIFS, ...custom];
@@ -253,7 +251,7 @@ const loadStoredMotifs = (): MotifTemplate[] => {
 const saveStoredMotifs = (allMotifs: MotifTemplate[]) => {
   try {
     const custom = allMotifs.filter(m => !m.id.startsWith('motif_'));
-    localStorage.setItem('neuro_custom_motifs_v1', JSON.stringify(custom));
+    localStorage.setItem('neuro_custom_motifs_v2', JSON.stringify(custom));
   } catch (e) {
     console.warn('Failed to persist motifs:', e);
   }
@@ -285,70 +283,92 @@ const generateDefaultVoltageTrace = () => {
   return { times, values };
 };
 
-export const useCircuitStore = create<CircuitState>((set, get) => ({
-  nodes: [
-    {
-      id: 1,
-      type: 'Excitatory',
-      position: [-26, 0, -14],
-      izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory },
-      chemical: { ...DEFAULT_CHEM },
-    },
-    {
-      id: 2,
-      type: 'Inhibitory',
-      position: [0, 0, 20],
-      izhikevich: { ...DEFAULT_IZHIKEVICH.Inhibitory },
-      chemical: { ...DEFAULT_CHEM },
-    },
-    {
-      id: 3,
-      type: 'Excitatory',
-      position: [26, 0, -14],
-      izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory },
-      chemical: { ...DEFAULT_CHEM },
-    }
-  ],
-  edges: [
-    {
-      id: 1,
-      source: 1,
-      target: 2,
-      weight: 22.0,
-      diameter_um: 0.65,
-      distance_um: 310.0,
-      delay_ms: 0.65,
-    },
-    {
-      id: 2,
-      source: 2,
-      target: 3,
-      weight: 24.0,
-      diameter_um: 0.70,
-      distance_um: 310.0,
-      delay_ms: 0.60,
-    },
-    {
-      id: 3,
-      source: 1,
-      target: 3,
-      weight: 18.0,
-      diameter_um: 0.55,
-      distance_um: 520.0,
-      delay_ms: 1.15,
-    }
-  ],
-  stimuli: {
-    1: {
-      target_neuron_id: 1,
-      waveform: 'PulseTrain',
-      amplitude_pa: 25.0,
-      frequency_hz: 40.0,
-      duty_cycle: 0.5,
-      phase_deg: 0.0,
-      active: true,
-    }
+const INITIAL_NODES: NodeData[] = [
+  {
+    id: 1,
+    type: 'Excitatory',
+    position: [-26, 0, -14],
+    izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory },
+    chemical: { ...DEFAULT_CHEM },
   },
+  {
+    id: 2,
+    type: 'Inhibitory',
+    position: [0, 0, 20],
+    izhikevich: { ...DEFAULT_IZHIKEVICH.Inhibitory },
+    chemical: { ...DEFAULT_CHEM },
+  },
+  {
+    id: 3,
+    type: 'Excitatory',
+    position: [26, 0, -14],
+    izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory },
+    chemical: { ...DEFAULT_CHEM },
+  }
+];
+
+const INITIAL_EDGES: EdgeData[] = [
+  {
+    id: 1,
+    source: 1,
+    target: 2,
+    weight: 22.0,
+    diameter_um: 0.65,
+    distance_um: 310.0,
+    delay_ms: 0.65,
+  },
+  {
+    id: 2,
+    source: 2,
+    target: 3,
+    weight: 24.0,
+    diameter_um: 0.70,
+    distance_um: 310.0,
+    delay_ms: 0.60,
+  },
+  {
+    id: 3,
+    source: 1,
+    target: 3,
+    weight: 18.0,
+    diameter_um: 0.55,
+    distance_um: 520.0,
+    delay_ms: 1.15,
+  }
+];
+
+const INITIAL_STIMULI: Record<number, StimulusData> = {
+  1: {
+    target_neuron_id: 1,
+    waveform: 'PulseTrain',
+    amplitude_pa: 25.0,
+    frequency_hz: 40.0,
+    duty_cycle: 0.5,
+    phase_deg: 0.0,
+    active: true,
+  }
+};
+
+const INITIAL_HOPFIELD_CONFIG: HopfieldConfig = {
+  eval_duration_ms: 120.0,
+  bin_window_ms: 15.0,
+  beta_inverse_temp: 2.0,
+  hebbian_blend: 0.50,
+  learning_rate: 0.25,
+  apply_optimized_weights: false,
+};
+
+const INITIAL_HOPFIELD_RESULT = evaluateHopfieldLocally(
+  INITIAL_NODES,
+  INITIAL_EDGES,
+  INITIAL_STIMULI,
+  INITIAL_HOPFIELD_CONFIG
+);
+
+export const useCircuitStore = create<CircuitState>((set, get) => ({
+  nodes: INITIAL_NODES,
+  edges: INITIAL_EDGES,
+  stimuli: INITIAL_STIMULI,
   outputs: {
     3: {
       target_neuron_id: 3,
@@ -362,12 +382,12 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   selectedEdgeId: null,
   toolMode: 'select',
   wireSourceNodeId: null,
-  activeRightTab: 'markov',
+  activeRightTab: 'hopfield',
 
   isPlaying: false,
   simSpeed: 1.0,
   dtMs: 0.01,
-  isConnected: true,
+  isConnected: false,
 
   latestTelemetry: {
     type: 'TELEMETRY',
@@ -379,6 +399,15 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
     voltages: [-48.2, -65.0, -56.8],
     transmitters: [1.35, 0.15, 0.72],
     glucose: [0.82, 0.96, 0.89],
+    goldman_mv: [-68.4, -69.2, -68.9],
+    theta: [1.34, 1.31, 1.33],
+    na_in: [13.1, 12.1, 12.6],
+    k_out: [4.9, 4.1, 4.5],
+    p_k: [1.18, 1.01, 1.08],
+    p_na: [0.06, 0.05, 0.055],
+    p_cl: [0.09, 0.10, 0.095],
+    hopfield_energy: INITIAL_HOPFIELD_RESULT.current_hopfield_energy,
+    metabolic_power: 0.14,
     output_decisions: [
       { target_neuron_id: 3, raw_value: 2.0, firing_rate_hz: 35.0, boolean_decision: true, total_spikes: 4 }
     ],
@@ -386,45 +415,16 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   voltageHistory: {
     1: generateDefaultVoltageTrace(),
   },
+  energyHistory: {
+    times: INITIAL_HOPFIELD_RESULT.energy_trajectory_times_ms,
+    hopfield: INITIAL_HOPFIELD_RESULT.energy_trajectory_values,
+    metabolic: INITIAL_HOPFIELD_RESULT.energy_trajectory_times_ms.map(() => 0.14),
+  },
 
-  monteCarloConfig: {
-    num_trials: 384,
-    auto_calibrate: true,
-    confidence: 0.95,
-    error_margin: 0.05,
-    trial_duration_ms: 100.0,
-    causal_window_ms: 15.0,
-    weight_sigma: 0.40,
-    diameter_mean_um: 0.60,
-    diameter_sigma: 0.25,
-    chem_jitter: 0.20,
-    v_noise_std: 1.5,
-  },
-  monteCarloResult: {
-    type: 'MONTE_CARLO_RESULT',
-    num_trials: 384,
-    recommended_trials: 384,
-    trial_duration_ms: 100.0,
-    wall_time_ms: 14.8,
-    node_ids: [1, 2, 3],
-    transition_matrix: [
-      0.0, 0.78, 0.42,
-      0.12, 0.0, 0.85,
-      0.08, 0.15, 0.0
-    ],
-    edge_stats: [
-      { edge_id: 1, source_id: 1, target_id: 2, transition_probability: 0.78, mean_sampled_weight: 21.8, std_sampled_weight: 4.2, mean_sampled_delay_ms: 0.65, std_sampled_delay_ms: 0.08, mean_latency_ms: 0.65 },
-      { edge_id: 2, source_id: 2, target_id: 3, transition_probability: 0.85, mean_sampled_weight: 24.1, std_sampled_weight: 5.1, mean_sampled_delay_ms: 0.60, std_sampled_delay_ms: 0.07, mean_latency_ms: 0.60 },
-      { edge_id: 3, source_id: 1, target_id: 3, transition_probability: 0.42, mean_sampled_weight: 17.9, std_sampled_weight: 3.8, mean_sampled_delay_ms: 1.15, std_sampled_delay_ms: 0.14, mean_latency_ms: 1.15 }
-    ],
-    node_stats: [
-      { node_id: 1, mean_firing_rate_hz: 42.0, firing_probability: 0.94, mean_glucose_min: 0.78, starvation_probability: 0.01 },
-      { node_id: 2, mean_firing_rate_hz: 28.0, firing_probability: 0.76, mean_glucose_min: 0.88, starvation_probability: 0.00 },
-      { node_id: 3, mean_firing_rate_hz: 35.0, firing_probability: 0.82, mean_glucose_min: 0.81, starvation_probability: 0.00 }
-    ]
-  },
-  isRunningMonteCarlo: false,
-  showMarkovOverlay: true,
+  hopfieldConfig: INITIAL_HOPFIELD_CONFIG,
+  hopfieldResult: INITIAL_HOPFIELD_RESULT,
+  isRunningHopfield: false,
+  showHopfieldOverlay: true,
 
   motifs: loadStoredMotifs(),
 
@@ -593,7 +593,11 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   },
 
   reset: () => {
-    set({ isPlaying: false, voltageHistory: {} });
+    set({
+      isPlaying: false,
+      voltageHistory: {},
+      energyHistory: { times: [], hopfield: [], metabolic: [] },
+    });
     simClient.simControl('RESET');
   },
 
@@ -606,7 +610,8 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
       selectedNodeId: null,
       selectedEdgeId: null,
       voltageHistory: {},
-      monteCarloResult: null,
+      energyHistory: { times: [], hopfield: [], metabolic: [] },
+      hopfieldResult: null,
     });
     simClient.simControl('CLEAR_ALL');
   },
@@ -618,21 +623,45 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
     }
   },
 
-  updateMonteCarloConfig: (partial) => {
-    set({ monteCarloConfig: { ...get().monteCarloConfig, ...partial } });
+  updateHopfieldConfig: (partial) => {
+    set({ hopfieldConfig: { ...get().hopfieldConfig, ...partial } });
   },
 
-  runMonteCarlo: () => {
-    set({ isRunningMonteCarlo: true, activeRightTab: 'markov' });
-    simClient.runMonteCarlo(get().monteCarloConfig);
+  runHopfieldAnalysis: (applyOptimization = false) => {
+    const { nodes, edges, stimuli, hopfieldConfig } = get();
+    const cfg: HopfieldConfig = { ...hopfieldConfig, apply_optimized_weights: applyOptimization };
+    set({ isRunningHopfield: true, activeRightTab: 'hopfield', hopfieldConfig: cfg });
+
+    if (simClient.isConnected()) {
+      simClient.runHopfieldHFY(cfg);
+    } else {
+      const localResult = evaluateHopfieldLocally(nodes, edges, stimuli, cfg);
+      get().setHopfieldResult(localResult);
+    }
   },
 
-  setMonteCarloResult: (result) => {
-    set({ monteCarloResult: result, isRunningMonteCarlo: false, showMarkovOverlay: true });
+  setHopfieldResult: (result) => {
+    let nextEdges = get().edges;
+    if (result.weights_updated && result.edge_stats.length > 0) {
+      const recMap = new Map<number, number>();
+      for (const es of result.edge_stats) {
+        recMap.set(es.edge_id, es.recommended_weight);
+      }
+      nextEdges = nextEdges.map(e => {
+        const recW = recMap.get(e.id);
+        return recW !== undefined ? { ...e, weight: recW } : e;
+      });
+    }
+    set({
+      edges: nextEdges,
+      hopfieldResult: result,
+      isRunningHopfield: false,
+      showHopfieldOverlay: true,
+    });
   },
 
-  setShowMarkovOverlay: (show) => {
-    set({ showMarkovOverlay: show });
+  setShowHopfieldOverlay: (show) => {
+    set({ showHopfieldOverlay: show });
   },
 
   stampMotif: (motif, centerPos = [0, 0, 0]) => {
@@ -641,7 +670,6 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
     let nextNodeId = currNodes.length > 0 ? Math.max(...currNodes.map(n => n.id)) + 1 : 1;
     let nextEdgeId = currEdges.length > 0 ? Math.max(...currEdges.map(e => e.id)) + 1 : 1;
 
-    // Offset slightly if nodes already exist at origin
     const jitterX = currNodes.length > 0 ? (Math.random() - 0.5) * 30 : 0;
     const jitterZ = currNodes.length > 0 ? (Math.random() - 0.5) * 30 : 0;
 
@@ -688,7 +716,6 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
       }
     }
 
-    // Automatically attach a default pulse stimulus to the first node of the motif if none exists
     const firstNodeId = addedNodes[0]?.id;
     const updatedStimuli = { ...get().stimuli };
     if (firstNodeId && Object.keys(updatedStimuli).length === 0) {
@@ -714,10 +741,9 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
   },
 
   saveCurrentAsMotif: (name, category, description) => {
-    const { nodes, edges, monteCarloResult, motifs } = get();
+    const { nodes, edges, hopfieldResult, motifs } = get();
     if (nodes.length === 0) return;
 
-    // Compute centroid
     const cx = nodes.reduce((s, n) => s + n.position[0], 0) / nodes.length;
     const cy = nodes.reduce((s, n) => s + n.position[1], 0) / nodes.length;
     const cz = nodes.reduce((s, n) => s + n.position[2], 0) / nodes.length;
@@ -745,17 +771,14 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
         delay_ms: e.delay_ms,
       }));
 
-    let markov_summary: { mean_edge_prob: number; reliability_score: number } | undefined;
-    if (monteCarloResult && monteCarloResult.edge_stats.length > 0) {
-      const meanProb =
-        monteCarloResult.edge_stats.reduce((acc, s) => acc + s.transition_probability, 0) /
-        monteCarloResult.edge_stats.length;
-      const meanFire =
-        monteCarloResult.node_stats.reduce((acc, n) => acc + n.firing_probability, 0) /
-        Math.max(1, monteCarloResult.node_stats.length);
-      markov_summary = {
-        mean_edge_prob: Number(meanProb.toFixed(2)),
-        reliability_score: Number(meanFire.toFixed(2)),
+    let hfy_summary: { mean_hfy_energy: number; energy_efficiency: number } | undefined;
+    if (hopfieldResult) {
+      const meanGlc = hopfieldResult.node_stats.length > 0
+        ? hopfieldResult.node_stats.reduce((acc, ns) => acc + ns.mean_glucose, 0) / hopfieldResult.node_stats.length
+        : 1.0;
+      hfy_summary = {
+        mean_hfy_energy: Number(hopfieldResult.current_hfy_energy.toFixed(2)),
+        energy_efficiency: Number(meanGlc.toFixed(2)),
       };
     }
 
@@ -766,7 +789,7 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
       description: description.trim() || `${nodes.length} neurons, ${edges.length} synapses`,
       nodes: motifNodes,
       edges: motifEdges,
-      markov_summary,
+      hfy_summary,
     };
 
     const nextMotifs = [...motifs, newMotif];
@@ -799,7 +822,21 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
       }
     }
 
-    set({ latestTelemetry: frame, voltageHistory: history });
+    const prevE = get().energyHistory;
+    const times = [...prevE.times, frame.time_ms];
+    const hopfield = [...prevE.hopfield, frame.hopfield_energy ?? 0.0];
+    const metabolic = [...prevE.metabolic, frame.metabolic_power ?? 0.0];
+    if (times.length > 150) {
+      times.shift();
+      hopfield.shift();
+      metabolic.shift();
+    }
+
+    set({
+      latestTelemetry: frame,
+      voltageHistory: history,
+      energyHistory: { times, hopfield, metabolic },
+    });
   },
 
   loadCircuit: (circuitJson) => {
@@ -811,7 +848,6 @@ export const useCircuitStore = create<CircuitState>((set, get) => ({
 simClient.onStatus((connected) => {
   useCircuitStore.getState().setConnected(connected);
   if (connected) {
-    // Sync initial circuit state to daemon on connect
     const state = useCircuitStore.getState();
     for (const n of state.nodes) simClient.placeNeuron(n);
     for (const e of state.edges) simClient.connectEdge(e);
@@ -824,6 +860,6 @@ simClient.onTelemetry((frame) => {
   useCircuitStore.getState().ingestTelemetry(frame);
 });
 
-simClient.onMonteCarlo((result) => {
-  useCircuitStore.getState().setMonteCarloResult(result);
+simClient.onHopfield((result) => {
+  useCircuitStore.getState().setHopfieldResult(result);
 });

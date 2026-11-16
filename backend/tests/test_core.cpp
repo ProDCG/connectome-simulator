@@ -4,7 +4,7 @@
 #include "neuro/evaluator.hpp"
 #include "neuro/engine.hpp"
 #include "neuro/session.hpp"
-#include "neuro/monte_carlo.hpp"
+#include "neuro/hopfield_hfy.hpp"
 #include <iostream>
 #include <cassert>
 #include <cmath>
@@ -102,26 +102,79 @@ void test_chemical_metabolic_exhaustion() {
     std::cout << "  -> Metabolic exhaustion test PASSED." << std::endl;
 }
 
+void test_goldman_equation_and_ion_dynamics() {
+    std::cout << "[Test] Running test_goldman_equation_and_ion_dynamics..." << std::endl;
+    neuro::NeuronPopulation pop;
+    neuro::IzhikevichParams izh;
+    neuro::LocalChemParams chem;
+
+    size_t idx = pop.add_neuron(neuro::NeuronType::Excitatory, izh, chem, {0, 0, 0});
+
+    // 1. Baseline Goldman resting potential ~ -69.28 mV
+    float g0 = pop.goldman_mV()[idx];
+    float th0 = pop.theta()[idx];
+    assert(std::abs(g0 - (-69.28f)) < 0.2f);
+    assert(th0 > 1.2f && th0 < 1.4f);
+
+    // 2. Action potential shifts Na+ in, K+ out, and membrane permeabilities (P_K up, P_Cl down)
+    float na_before = pop.Na_in()[idx];
+    float k_out_before = pop.K_out()[idx];
+    float pk_before = pop.P_K()[idx];
+    float pcl_before = pop.P_Cl()[idx];
+
+    pop.on_neuron_spiked(idx);
+
+    assert(pop.Na_in()[idx] > na_before);
+    assert(pop.K_out()[idx] > k_out_before);
+    assert(pop.P_K()[idx] > pk_before);
+    assert(pop.P_Cl()[idx] < pcl_before);
+
+    // Post-spike hyperpolarization raises Hopfield threshold theta_i
+    assert(pop.goldman_mV()[idx] < g0);
+    assert(pop.theta()[idx] > th0);
+
+    // 3. With ample glucose, Na+/K+-ATPase pump restores gradients toward baseline
+    for (int step = 0; step < 80; ++step) {
+        pop.integrate_chemical(0.5f);
+    }
+    assert(std::abs(pop.Na_in()[idx] - chem.na_in_init) < 0.4f);
+    assert(std::abs(pop.K_out()[idx] - chem.k_out_init) < 0.4f);
+    assert(std::abs(pop.goldman_mV()[idx] - g0) < 1.0f);
+
+    // 4. With depleted nutrients (starving neuron), pump stalls and theta_i stays elevated
+    neuro::LocalChemParams starved_chem;
+    starved_chem.glc_max = 0.10f;
+    starved_chem.glc_crit = 0.20f;
+    size_t starved_idx = pop.add_neuron(neuro::NeuronType::Excitatory, izh, starved_chem, {10, 0, 0});
+    pop.on_neuron_spiked(starved_idx);
+    float na_after_spike = pop.Na_in()[starved_idx];
+    for (int step = 0; step < 40; ++step) {
+        pop.integrate_chemical(0.5f);
+    }
+    // Pump stalled: Na_in remains elevated and theta remains significantly higher than well-fed baseline
+    assert(pop.Na_in()[starved_idx] > chem.na_in_init + 0.8f);
+    assert(pop.Na_in()[starved_idx] <= na_after_spike + 1e-4f);
+    assert(pop.theta()[starved_idx] > th0 * 1.2f);
+    assert(pop.theta()[starved_idx] > pop.theta()[idx]);
+
+    std::cout << "  -> Goldman E_rest0 = " << g0 << " mV, post-spike theta = "
+              << pop.theta()[starved_idx] << " PASSED." << std::endl;
+}
+
 void test_end_to_end_synaptic_transmission() {
     std::cout << "[Test] Running test_end_to_end_synaptic_transmission..." << std::endl;
     neuro::SimulationEngine engine(0.05f, 1.0f);
 
-    // Neuron 0: Presynaptic
-    // Neuron 1: Postsynaptic
     neuro::IzhikevichParams izh;
     neuro::LocalChemParams chem;
     size_t n0 = engine.neurons().add_neuron(neuro::NeuronType::Excitatory, izh, chem, {0, 0, 0});
     size_t n1 = engine.neurons().add_neuron(neuro::NeuronType::Excitatory, izh, chem, {50, 0, 0});
 
-    // Wire Neuron 0 -> Neuron 1 (Weight: 20.0, Delay: 1.0 ms = 20 steps)
     engine.synapses().add_synapse(n0, n1, 25.0f, 1.0f, engine.dt());
     engine.synapses().rebuild_index(2);
     engine.ring_buffer().resize(10, 100);
 
-    // Apply stimulus to Neuron 0 only
     engine.stimulus().set_channel({n0, neuro::StimulusWaveform::DCCurrent, 30.0f, 0, 0, 0, true});
-
-    // Configure evaluator on Neuron 1
     engine.evaluator().set_channel({n1, neuro::OutputDecodeMode::SpikeCount, 100.0f, 1.0f});
 
     bool n1_spiked = false;
@@ -141,9 +194,9 @@ void test_end_to_end_synaptic_transmission() {
     std::cout << "  -> End-to-end synaptic transmission test PASSED." << std::endl;
 }
 
-void test_monte_carlo_markov_chain() {
-    std::cout << "[Test] Running test_monte_carlo_markov_chain..." << std::endl;
-    neuro::Session session(0.05f, 1.0f);
+void test_hopfield_hfy_energy_and_hebbian_weights() {
+    std::cout << "[Test] Running test_hopfield_hfy_energy_and_hebbian_weights..." << std::endl;
+    neuro::Session session(0.05f, 0.5f);
 
     neuro::NodeDescriptor n1;
     n1.id = 1;
@@ -175,59 +228,123 @@ void test_monte_carlo_markov_chain() {
     stim.active = true;
     session.push_command(stim);
 
-    neuro::MonteCarloConfig cfg;
-    cfg.num_trials = 50;
-    cfg.trial_duration_ms = 60.0f;
-    cfg.causal_window_ms = 12.0f;
-    cfg.weight_sigma = 0.35f;
-    cfg.diameter_mean_um = 0.60f;
-    cfg.diameter_sigma = 0.20f;
+    // 1. Verify direct Hopfield energy formula
+    uint8_t state_active[2] = {1, 1};
+    uint8_t state_silent[2] = {0, 0};
+    float coupling[4] = {0.0f, 1.5f, 1.5f, 0.0f};
+    float theta[2] = {1.2f, 1.2f};
+    float e_active = neuro::HopfieldHFYAnalyzer::compute_hopfield_energy(2, state_active, coupling, theta);
+    float e_silent = neuro::HopfieldHFYAnalyzer::compute_hopfield_energy(2, state_silent, coupling, theta);
+    // E(1,1) = -0.5 * (1.5 + 1.5) + (1.2 + 1.2) = -1.5 + 2.4 = 0.9
+    assert(std::abs(e_active - 0.9f) < 1e-4f);
+    assert(std::abs(e_silent - 0.0f) < 1e-4f);
 
-    auto res = session.run_monte_carlo(cfg);
-    assert(res.num_trials == 50);
+    // 2. Run full HFY analysis on the 2-neuron driven circuit
+    neuro::HopfieldConfig cfg;
+    cfg.eval_duration_ms = 100.0f;
+    cfg.bin_window_ms = 20.0f;
+    cfg.beta_inverse_temp = 2.0f;
+    cfg.hebbian_blend = 0.5f;
+    cfg.learning_rate = 0.35f;
+    cfg.apply_optimized_weights = false;
+
+    auto res = session.run_hopfield_analysis(cfg);
     assert(res.node_ids.size() == 2);
-    assert(res.transition_matrix.size() == 4);
+    assert(res.hebbian_matrix.size() == 4);
+    assert(res.coupling_matrix.size() == 4);
     assert(res.edge_stats.size() == 1);
+    assert(res.node_stats.size() == 2);
+    assert(!res.attractors.empty());
+    assert(res.attractors[0].is_global_minimum);
+    assert(!res.energy_trajectory_values.empty());
 
-    // P(Neuron 2 fires | Neuron 1 fires) should be high (> 0.3)
-    float p_1_to_2 = res.transition_matrix[0 * 2 + 1];
-    assert(p_1_to_2 > 0.3f);
-    assert(res.edge_stats[0].mean_sampled_weight > 10.0f);
-    std::cout << "  -> Markov transition P(1->2) = " << p_1_to_2
-              << " (" << res.wall_time_ms << " ms for 50 trials) PASSED." << std::endl;
+    // Co-firing excitatory pair should yield positive Hebbian correlation w_12 > 0
+    assert(res.edge_stats[0].hebbian_correlation > 0.0f);
+    assert(res.optimal_hfy_energy <= res.current_hfy_energy + 1e-4f);
+
+    // 3. Verify live telemetry includes Goldman potential, theta, and Hopfield energy
+    session.push_command(neuro::CmdSimControl{neuro::CmdSimControl::Action::Step, 40, 1.0f});
+    auto telemetry = session.step_frame(10);
+    assert(telemetry.sampled_goldman_mv.size() == 2);
+    assert(telemetry.sampled_theta.size() == 2);
+    assert(std::isfinite(telemetry.hopfield_energy));
+
+    std::cout << "  -> HFY E_curr = " << res.current_hfy_energy
+              << ", E_opt = " << res.optimal_hfy_energy
+              << ", Hebbian w_12 = " << res.edge_stats[0].hebbian_correlation
+              << " (" << res.wall_time_ms << " ms) PASSED." << std::endl;
+}
+
+void test_nutrient_and_stimulation_energy_relationship() {
+    std::cout << "[Test] Running test_nutrient_and_stimulation_energy_relationship..." << std::endl;
+    neuro::Session session(0.05f, 0.5f);
+
+    for (uint32_t id = 1; id <= 3; ++id) {
+        neuro::NodeDescriptor n;
+        n.id = id;
+        n.type = neuro::NeuronType::Excitatory;
+        n.position = {static_cast<float>(id) * 20.0f - 40.0f, 0.0f, 0.0f};
+        session.push_command(neuro::CmdPlaceNeuron{n});
+    }
+
+    neuro::EdgeDescriptor e1{1, 1, 2, 24.0f, 0.60f, 0.0f, 0.0f};
+    neuro::EdgeDescriptor e2{2, 2, 3, 24.0f, 0.60f, 0.0f, 0.0f};
+    session.push_command(neuro::CmdConnectEdge{e1});
+    session.push_command(neuro::CmdConnectEdge{e2});
+
+    neuro::CmdSetStimulus stim{1, neuro::StimulusWaveform::DCCurrent, 25.0f, 40.0f, 0.5f, 0.0f, true};
+    session.push_command(stim);
+
+    neuro::HopfieldConfig cfg;
+    cfg.eval_duration_ms = 90.0f;
+    cfg.bin_window_ms = 15.0f;
+    cfg.learning_rate = 0.40f;
+    cfg.apply_optimized_weights = true;
+
+    auto res = session.run_hopfield_analysis(cfg);
+    assert(res.nutrient_stimulus_sweep.size() == 42); // 7 nutrient levels x 6 stimulus amplitudes
+
+    // Verify nutrient deprivation yields higher Goldman threshold theta than full nutrient saturation
+    const auto* low_nutr_pt = &res.nutrient_stimulus_sweep[0]; // glc = 0.10, stim = 0
+    const auto* high_nutr_pt = &res.nutrient_stimulus_sweep[6 * 6]; // glc = 1.00, stim = 0
+    assert(low_nutr_pt->mean_theta > high_nutr_pt->mean_theta);
+
+    // Verify electrical stimulation increases firing rate when nutrients are ample
+    const auto* high_nutr_high_stim = &res.nutrient_stimulus_sweep[6 * 6 + 4]; // glc = 1.00, stim = 40 pA
+    assert(high_nutr_high_stim->firing_rate_hz > high_nutr_pt->firing_rate_hz);
+
+    // Verify apply_optimized_weights mutated session edges via command queue
+    auto updated_edges = session.get_edges();
+    assert(updated_edges.size() == 2);
+    assert(std::abs(updated_edges[0].weight - res.edge_stats[0].recommended_weight) < 1e-4f);
+
+    std::cout << "  -> Sweep low-nutr theta = " << low_nutr_pt->mean_theta
+              << " vs high-nutr theta = " << high_nutr_pt->mean_theta
+              << ", high-stim rate = " << high_nutr_high_stim->firing_rate_hz << " Hz PASSED." << std::endl;
 }
 
 void test_axon_distance_and_diameter_biophysics() {
     std::cout << "[Test] Running test_axon_distance_and_diameter_biophysics..." << std::endl;
 
-    // 1. Physical 3D Distance: 60 units in X @ 5.0 um/unit = 300 um
     neuro::Vec3f p1{0.0f, 0.0f, 0.0f};
     neuro::Vec3f p2{60.0f, 0.0f, 0.0f};
     float dist_um = neuro::biophysics::calculate_axon_distance_um(p1, p2);
     assert(std::abs(dist_um - 300.0f) < 1e-3f);
 
-    // 2. Conduction Velocity and Delay vs Axon Diameter
-    // Velocity v = 0.6 * sqrt(d) mm/ms = 600 * sqrt(d) um/ms
-    float d_thin = 0.36f; // sqrt(0.36) = 0.6 -> v = 360 um/ms
-    float d_thick = 1.44f; // sqrt(1.44) = 1.2 -> v = 720 um/ms
+    float d_thin = 0.36f;
+    float d_thick = 1.44f;
     float delay_thin = neuro::biophysics::calculate_axon_delay_ms(dist_um, d_thin);
     float delay_thick = neuro::biophysics::calculate_axon_delay_ms(dist_um, d_thick);
 
-    assert(delay_thin > delay_thick); // Thinner axon must take longer
+    assert(delay_thin > delay_thick);
     assert(std::abs(delay_thin - (300.0f / 360.0f)) < 1e-3f);
     assert(std::abs(delay_thick - (300.0f / 720.0f)) < 1e-3f);
 
-    // 3. Electrotonic Cable Attenuation: exp(-L / lambda(d))
     float attn_thin = neuro::biophysics::calculate_cable_attenuation(dist_um, d_thin);
     float attn_thick = neuro::biophysics::calculate_cable_attenuation(dist_um, d_thick);
-    assert(attn_thin < attn_thick); // Thicker axon has longer space constant, thus preserves more signal
+    assert(attn_thin < attn_thick);
     assert(attn_thick > 0.6f && attn_thick <= 1.0f);
 
-    // 4. Statistical sample size auto-calibration
-    uint32_t req_sims = neuro::MonteCarloAnalyzer::calculate_required_simulations(2, 1, 0.95f, 0.05f);
-    assert(req_sims >= 50); // High confidence requirement
-
-    // 5. Test high-frequency simulation sampling rate (100 kHz, dt = 0.01 ms)
     neuro::Session session(0.01f, 0.5f);
     assert(session.dt_ms() == 0.01f);
 
@@ -250,18 +367,16 @@ void test_axon_distance_and_diameter_biophysics() {
     e1.target_id = 2;
     e1.weight = 40.0f;
     e1.diameter_um = d_thick;
-    e1.delay_ms = 0.0f; // Auto-compute from distance and diameter
+    e1.delay_ms = 0.0f;
     session.push_command(neuro::CmdConnectEdge{e1});
 
-    // Verify Session automatically calculates edge distance and biophysical delay
     const auto& edges = session.get_edges();
     assert(edges.size() == 1);
     assert(std::abs(edges[0].distance_um - 300.0f) < 1e-2f);
     assert(std::abs(edges[0].delay_ms - delay_thick) < 1e-2f);
 
     std::cout << "  -> Distance: " << edges[0].distance_um << " um, Delay: "
-              << edges[0].delay_ms << " ms, Attenuation: " << attn_thick
-              << ", Required Sims: " << req_sims << " PASSED." << std::endl;
+              << edges[0].delay_ms << " ms, Attenuation: " << attn_thick << " PASSED." << std::endl;
 }
 
 int main() {
@@ -272,8 +387,10 @@ int main() {
     test_neuron_spiking();
     test_ring_buffer_delay();
     test_chemical_metabolic_exhaustion();
+    test_goldman_equation_and_ion_dynamics();
     test_end_to_end_synaptic_transmission();
-    test_monte_carlo_markov_chain();
+    test_hopfield_hfy_energy_and_hebbian_weights();
+    test_nutrient_and_stimulation_energy_relationship();
     test_axon_distance_and_diameter_biophysics();
 
     std::cout << "\nALL TESTS PASSED SUCCESSFULLY (100%).\n";

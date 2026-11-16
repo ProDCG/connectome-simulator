@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     std::cout << "========================================================\n";
     std::cout << "   NEURO CIRCUIT STUDIO - C++20 SIMULATION DAEMON\n";
     std::cout << "========================================================\n";
-    std::cout << "  Core:           Izhikevich + Local Chemical Kinetics\n";
+    std::cout << "  Core:           Izhikevich + Goldman GHK + Hopfield/HFY\n";
     std::cout << "  Axons:          Biophysical Cable Delay & Attenuation\n";
     std::cout << "  Sampling Rate:  100 kHz (dt = 0.01 ms)\n";
     std::cout << "  WebSocket Port: " << port << "\n";

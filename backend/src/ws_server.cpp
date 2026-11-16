@@ -1,6 +1,6 @@
 #include "neuro/ws_server.hpp"
 #include "neuro/schema.hpp"
-#include "neuro/monte_carlo.hpp"
+#include "neuro/hopfield_hfy.hpp"
 #include <ixwebsocket/IXWebSocketServer.h>
 #include <ixwebsocket/IXWebSocket.h>
 #include <nlohmann/json.hpp>
@@ -97,6 +97,15 @@ void SimWebSocketServer::run_broadcast_loop() {
         tj["voltages"] = telemetry.sampled_voltages;
         tj["transmitters"] = telemetry.sampled_transmitters;
         tj["glucose"] = telemetry.sampled_glucose;
+        tj["goldman_mv"] = telemetry.sampled_goldman_mv;
+        tj["theta"] = telemetry.sampled_theta;
+        tj["na_in"] = telemetry.sampled_na_in;
+        tj["k_out"] = telemetry.sampled_k_out;
+        tj["p_k"] = telemetry.sampled_p_k;
+        tj["p_na"] = telemetry.sampled_p_na;
+        tj["p_cl"] = telemetry.sampled_p_cl;
+        tj["hopfield_energy"] = telemetry.hopfield_energy;
+        tj["metabolic_power"] = telemetry.metabolic_power;
 
         json out_arr = json::array();
         for (const auto& dec : telemetry.output_decisions) {
@@ -142,6 +151,32 @@ static NeuronType str_to_neuron_type(const std::string& s) {
     return NeuronType::Excitatory;
 }
 
+static LocalChemParams parse_chem_params(const json& jc) {
+    LocalChemParams chem;
+    chem.tau_clearance_ms = jc.value("tau_clearance_ms", 3.0f);
+    chem.q_release = jc.value("q_release", 1.0f);
+    chem.kd_saturation = jc.value("kd_saturation", 2.0f);
+    chem.hill_coeff = jc.value("hill_coeff", 2.0f);
+    chem.glc_max = jc.value("glc_max", 1.0f);
+    chem.glc_replenish_rate = jc.value("glc_replenish_rate", 0.05f);
+    chem.glc_cost_per_spike = jc.value("glc_cost_per_spike", 0.06f);
+    chem.glc_crit = jc.value("glc_crit", 0.15f);
+    chem.k_in_init = jc.value("k_in_init", 140.0f);
+    chem.k_out_init = jc.value("k_out_init", 4.0f);
+    chem.na_in_init = jc.value("na_in_init", 12.0f);
+    chem.na_out_init = jc.value("na_out_init", 145.0f);
+    chem.cl_in_init = jc.value("cl_in_init", 4.0f);
+    chem.cl_out_init = jc.value("cl_out_init", 110.0f);
+    chem.p_k_base = jc.value("p_k_base", 1.00f);
+    chem.p_na_base = jc.value("p_na_base", 0.05f);
+    chem.p_cl_base = jc.value("p_cl_base", 0.10f);
+    chem.delta_na_spike = jc.value("delta_na_spike", 1.2f);
+    chem.delta_k_spike = jc.value("delta_k_spike", 1.2f);
+    chem.delta_cl_spike = jc.value("delta_cl_spike", 0.2f);
+    chem.pump_rate = jc.value("pump_rate", 0.08f);
+    return chem;
+}
+
 void SimWebSocketServer::handle_client_message(const std::string& msg_str) {
     try {
         json j = json::parse(msg_str);
@@ -170,15 +205,7 @@ void SimWebSocketServer::handle_client_message(const std::string& msg_str) {
             }
 
             if (jn.contains("chemical")) {
-                const auto& jc = jn["chemical"];
-                n.chem.tau_clearance_ms = jc.value("tau_clearance_ms", 3.0f);
-                n.chem.q_release = jc.value("q_release", 1.0f);
-                n.chem.kd_saturation = jc.value("kd_saturation", 2.0f);
-                n.chem.hill_coeff = jc.value("hill_coeff", 2.0f);
-                n.chem.glc_max = jc.value("glc_max", 1.0f);
-                n.chem.glc_replenish_rate = jc.value("glc_replenish_rate", 0.05f);
-                n.chem.glc_cost_per_spike = jc.value("glc_cost_per_spike", 0.06f);
-                n.chem.glc_crit = jc.value("glc_crit", 0.15f);
+                n.chem = parse_chem_params(jn["chemical"]);
             }
 
             session_.push_command(CmdPlaceNeuron{n});
@@ -202,11 +229,7 @@ void SimWebSocketServer::handle_client_message(const std::string& msg_str) {
                 izh.d = ji.value("d", 8.0f);
             }
             if (j.contains("chemical")) {
-                const auto& jc = j["chemical"];
-                chem.tau_clearance_ms = jc.value("tau_clearance_ms", 3.0f);
-                chem.q_release = jc.value("q_release", 1.0f);
-                chem.glc_replenish_rate = jc.value("glc_replenish_rate", 0.05f);
-                chem.glc_cost_per_spike = jc.value("glc_cost_per_spike", 0.06f);
+                chem = parse_chem_params(j["chemical"]);
             }
             session_.push_command(CmdUpdateNeuron{id, izh, chem, ntype});
         }
@@ -285,61 +308,92 @@ void SimWebSocketServer::handle_client_message(const std::string& msg_str) {
             if (!ok) reply["error"] = err;
             pimpl_->broadcast(reply.dump());
         }
-        else if (type == "RUN_MONTE_CARLO") {
-            MonteCarloConfig cfg;
-            cfg.num_trials = j.value("num_trials", 100);
-            cfg.auto_calibrate = j.value("auto_calibrate", false);
-            cfg.confidence = j.value("confidence", 0.95f);
-            cfg.error_margin = j.value("error_margin", 0.05f);
-            cfg.trial_duration_ms = j.value("trial_duration_ms", 100.0f);
-            cfg.causal_window_ms = j.value("causal_window_ms", 15.0f);
-            cfg.weight_sigma = j.value("weight_sigma", 0.40f);
-            cfg.diameter_mean_um = j.value("diameter_mean_um", 0.60f);
-            cfg.diameter_sigma = j.value("diameter_sigma", 0.25f);
-            cfg.chem_jitter = j.value("chem_jitter", 0.20f);
-            cfg.v_noise_std = j.value("v_noise_std", 1.5f);
+        else if (type == "RUN_HOPFIELD_HFY") {
+            HopfieldConfig cfg;
+            cfg.eval_duration_ms = j.value("eval_duration_ms", 120.0f);
+            cfg.bin_window_ms = j.value("bin_window_ms", 15.0f);
+            cfg.beta_inverse_temp = j.value("beta_inverse_temp", 2.0f);
+            cfg.hebbian_blend = j.value("hebbian_blend", 0.50f);
+            cfg.learning_rate = j.value("learning_rate", 0.25f);
+            cfg.apply_optimized_weights = j.value("apply_optimized_weights", false);
 
-            auto mc = session_.run_monte_carlo(cfg);
+            auto hfy = session_.run_hopfield_analysis(cfg);
 
             json reply;
-            reply["type"] = "MONTE_CARLO_RESULT";
-            reply["num_trials"] = mc.num_trials;
-            reply["recommended_trials"] = mc.recommended_trials;
-            reply["trial_duration_ms"] = mc.trial_duration_ms;
-            reply["wall_time_ms"] = mc.wall_time_ms;
-            reply["node_ids"] = mc.node_ids;
-            reply["transition_matrix"] = mc.transition_matrix;
+            reply["type"] = "HOPFIELD_HFY_RESULT";
+            reply["wall_time_ms"] = hfy.wall_time_ms;
+            reply["num_bins_evaluated"] = hfy.num_bins_evaluated;
+            reply["current_hopfield_energy"] = hfy.current_hopfield_energy;
+            reply["current_hfy_energy"] = hfy.current_hfy_energy;
+            reply["optimal_hfy_energy"] = hfy.optimal_hfy_energy;
+            reply["energy_reduction_pct"] = hfy.energy_reduction_pct;
+            reply["node_ids"] = hfy.node_ids;
+            reply["hebbian_matrix"] = hfy.hebbian_matrix;
+            reply["coupling_matrix"] = hfy.coupling_matrix;
+            reply["energy_trajectory_times_ms"] = hfy.energy_trajectory_times_ms;
+            reply["energy_trajectory_values"] = hfy.energy_trajectory_values;
+            reply["weights_updated"] = hfy.weights_updated;
+
+            json attr_arr = json::array();
+            for (const auto& a : hfy.attractors) {
+                attr_arr.push_back({
+                    {"state_index", a.state_index},
+                    {"pattern", a.pattern},
+                    {"hopfield_energy", a.hopfield_energy},
+                    {"hfy_energy", a.hfy_energy},
+                    {"basin_fraction", a.basin_fraction},
+                    {"is_global_minimum", a.is_global_minimum}
+                });
+            }
+            reply["attractors"] = attr_arr;
+
+            json sweep_arr = json::array();
+            for (const auto& pt : hfy.nutrient_stimulus_sweep) {
+                sweep_arr.push_back({
+                    {"nutrient_saturation", pt.nutrient_saturation},
+                    {"stimulus_amplitude_pa", pt.stimulus_amplitude_pa},
+                    {"mean_hfy_energy", pt.mean_hfy_energy},
+                    {"metabolic_cost", pt.metabolic_cost},
+                    {"mean_theta", pt.mean_theta},
+                    {"mean_goldman_mv", pt.mean_goldman_mv},
+                    {"firing_rate_hz", pt.firing_rate_hz}
+                });
+            }
+            reply["nutrient_stimulus_sweep"] = sweep_arr;
+
+            json nodes_arr = json::array();
+            for (const auto& ns : hfy.node_stats) {
+                nodes_arr.push_back({
+                    {"node_id", ns.node_id},
+                    {"mean_goldman_mv", ns.mean_goldman_mv},
+                    {"min_goldman_mv", ns.min_goldman_mv},
+                    {"max_goldman_mv", ns.max_goldman_mv},
+                    {"mean_theta", ns.mean_theta},
+                    {"na_in_mm", ns.na_in_mm},
+                    {"k_out_mm", ns.k_out_mm},
+                    {"p_k", ns.p_k},
+                    {"p_na", ns.p_na},
+                    {"p_cl", ns.p_cl},
+                    {"mean_firing_rate_hz", ns.mean_firing_rate_hz},
+                    {"mean_glucose", ns.mean_glucose},
+                    {"metabolic_energy_used", ns.metabolic_energy_used}
+                });
+            }
+            reply["node_stats"] = nodes_arr;
 
             json edges_arr = json::array();
-            for (const auto& es : mc.edge_stats) {
+            for (const auto& es : hfy.edge_stats) {
                 edges_arr.push_back({
                     {"edge_id", es.edge_id},
                     {"source_id", es.source_id},
                     {"target_id", es.target_id},
-                    {"distance_um", es.distance_um},
-                    {"transition_probability", es.transition_probability},
-                    {"mean_sampled_diameter_um", es.mean_sampled_diameter_um},
-                    {"std_sampled_diameter_um", es.std_sampled_diameter_um},
-                    {"mean_sampled_weight", es.mean_sampled_weight},
-                    {"std_sampled_weight", es.std_sampled_weight},
-                    {"mean_sampled_delay_ms", es.mean_sampled_delay_ms},
-                    {"std_sampled_delay_ms", es.std_sampled_delay_ms},
-                    {"mean_latency_ms", es.mean_latency_ms}
+                    {"current_weight", es.current_weight},
+                    {"hebbian_correlation", es.hebbian_correlation},
+                    {"recommended_weight", es.recommended_weight},
+                    {"energy_contribution", es.energy_contribution}
                 });
             }
             reply["edge_stats"] = edges_arr;
-
-            json nodes_arr = json::array();
-            for (const auto& ns : mc.node_stats) {
-                nodes_arr.push_back({
-                    {"node_id", ns.node_id},
-                    {"firing_probability", ns.firing_probability},
-                    {"mean_firing_rate_hz", ns.mean_firing_rate_hz},
-                    {"mean_glucose_min", ns.mean_glucose_min},
-                    {"starvation_probability", ns.starvation_probability}
-                });
-            }
-            reply["node_stats"] = nodes_arr;
 
             pimpl_->broadcast(reply.dump());
         }

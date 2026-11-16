@@ -1,4 +1,5 @@
 #include "neuro/engine.hpp"
+#include "neuro/hopfield_hfy.hpp"
 #include <cmath>
 #include <algorithm>
 
@@ -66,7 +67,7 @@ void SimulationEngine::step() {
             batch_spiked_[i] = 1;
             batch_peak_v_[i] = 30.0f; // Record action potential peak for oscilloscope
 
-            // Trigger local chemical release & glucose energy cost
+            // Trigger local chemical release, glucose energy cost, and Goldman ion shifts
             neurons_.on_neuron_spiked(i);
 
             // Fetch outgoing synapses in O(1) time
@@ -88,7 +89,7 @@ void SimulationEngine::step() {
         }
     }
 
-    // 5. Dual-rate chemical micro-domain step
+    // 5. Dual-rate chemical & ion-pump step
     if (++chem_step_counter_ >= chem_ratio_) {
         chem_step_counter_ = 0;
         neurons_.integrate_chemical(dt_chem_);
@@ -117,20 +118,65 @@ EngineTelemetry SimulationEngine::snapshot_telemetry() {
     auto v = neurons_.v();
     auto c_trans = neurons_.C_trans();
     auto c_glc = neurons_.C_glc();
+    auto g_mv = neurons_.goldman_mV();
+    auto th = neurons_.theta();
+    auto na_in = neurons_.Na_in();
+    auto k_out = neurons_.K_out();
+    auto p_k = neurons_.P_K();
+    auto p_na = neurons_.P_Na();
+    auto p_cl = neurons_.P_Cl();
+    auto chem = neurons_.chem_params();
 
     t.spiked_indices.reserve(n);
     t.sampled_voltages.resize(n);
+    std::vector<uint8_t> sigma(n, 0);
+    float total_metabolic = 0.0f;
 
     for (size_t i = 0; i < n; ++i) {
         bool did_spike = (i < batch_spiked_.size() && batch_spiked_[i] != 0);
         if (did_spike) {
+            sigma[i] = 1;
             t.spiked_indices.push_back(static_cast<uint32_t>(i));
             t.sampled_voltages[i] = 30.0f; // Ensure oscilloscope captures the 30mV spike peak
+            total_metabolic += chem[i].glc_cost_per_spike;
         } else {
             t.sampled_voltages[i] = v[i];
         }
+        total_metabolic += chem[i].pump_rate * std::max(0.0f, 1.0f - c_glc[i]) * 0.25f;
     }
     t.active_spikes_count = static_cast<uint32_t>(t.spiked_indices.size());
+    t.metabolic_power = total_metabolic;
+
+    // Compute live Hopfield energy of current network binary firing state
+    if (n > 0) {
+        std::vector<float> w_dir(n * n, 0.0f);
+        std::vector<float> coupling(n * n, 0.0f);
+        for (size_t i = 0; i < n; ++i) {
+            auto outgoing = synapses_.get_outgoing(i);
+            for (uint32_t k = 0; k < outgoing.count; ++k) {
+                uint32_t dst = outgoing.targets[k];
+                if (dst < n && dst != i) {
+                    w_dir[i * n + dst] += outgoing.weights[k] / 20.0f;
+                }
+            }
+        }
+        for (size_t i = 0; i < n; ++i) {
+            for (size_t j = i + 1; j < n; ++j) {
+                float sym = 0.5f * (w_dir[i * n + j] + w_dir[j * n + i]);
+                coupling[i * n + j] = sym;
+                coupling[j * n + i] = sym;
+            }
+        }
+        std::vector<float> ext_drive(n, 0.0f);
+        for (const auto& ch : stimulus_.channels()) {
+            if (ch.active && ch.target_neuron_idx < n) {
+                ext_drive[ch.target_neuron_idx] += ch.amplitude_pa / 20.0f;
+            }
+        }
+        t.hopfield_energy = HopfieldHFYAnalyzer::compute_hopfield_energy(
+            n, sigma.data(), coupling.data(), th.data(), ext_drive.data()
+        );
+    }
 
     // Reset batch spike flags for the next frame window
     if (batch_spiked_.size() == n) {
@@ -139,6 +185,13 @@ EngineTelemetry SimulationEngine::snapshot_telemetry() {
 
     t.sampled_transmitters.assign(c_trans.begin(), c_trans.end());
     t.sampled_glucose.assign(c_glc.begin(), c_glc.end());
+    t.sampled_goldman_mv.assign(g_mv.begin(), g_mv.end());
+    t.sampled_theta.assign(th.begin(), th.end());
+    t.sampled_na_in.assign(na_in.begin(), na_in.end());
+    t.sampled_k_out.assign(k_out.begin(), k_out.end());
+    t.sampled_p_k.assign(p_k.begin(), p_k.end());
+    t.sampled_p_na.assign(p_na.begin(), p_na.end());
+    t.sampled_p_cl.assign(p_cl.begin(), p_cl.end());
     t.output_decisions = evaluator_.evaluate(current_time_ms_);
 
     return t;

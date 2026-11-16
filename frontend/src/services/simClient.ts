@@ -4,14 +4,14 @@ import {
   StimulusData,
   OutputRuleData,
   TelemetryFrame,
-  MonteCarloConfig,
-  MonteCarloResult
+  HopfieldConfig,
+  HopfieldResult
 } from '../types/circuit';
 
 type TelemetryCallback = (frame: TelemetryFrame) => void;
 type StatusCallback = (connected: boolean) => void;
 type ExportCallback = (jsonStr: string) => void;
-type MonteCarloCallback = (result: MonteCarloResult) => void;
+type HopfieldCallback = (result: HopfieldResult) => void;
 
 class SimClient {
   private ws: WebSocket | null = null;
@@ -19,7 +19,7 @@ class SimClient {
   private telemetryCallbacks: Set<TelemetryCallback> = new Set();
   private statusCallbacks: Set<StatusCallback> = new Set();
   private exportCallbacks: Set<ExportCallback> = new Set();
-  private monteCarloCallbacks: Set<MonteCarloCallback> = new Set();
+  private hopfieldCallbacks: Set<HopfieldCallback> = new Set();
   private reconnectTimer: number | null = null;
 
   constructor() {
@@ -61,9 +61,9 @@ class SimClient {
             for (const cb of this.exportCallbacks) {
               cb(data.circuit_json);
             }
-          } else if (data.type === 'MONTE_CARLO_RESULT') {
-            for (const cb of this.monteCarloCallbacks) {
-              cb(data as MonteCarloResult);
+          } else if (data.type === 'HOPFIELD_HFY_RESULT') {
+            for (const cb of this.hopfieldCallbacks) {
+              cb(data as HopfieldResult);
             }
           }
         } catch (e) {
@@ -99,9 +99,9 @@ class SimClient {
     return () => this.exportCallbacks.delete(cb);
   }
 
-  public onMonteCarlo(cb: MonteCarloCallback): () => void {
-    this.monteCarloCallbacks.add(cb);
-    return () => this.monteCarloCallbacks.delete(cb);
+  public onHopfield(cb: HopfieldCallback): () => void {
+    this.hopfieldCallbacks.add(cb);
+    return () => this.hopfieldCallbacks.delete(cb);
   }
 
   public isConnected(): boolean {
@@ -161,8 +161,8 @@ class SimClient {
     this.send({ type: 'SIM_CONTROL', action, speed, step_count });
   }
 
-  public runMonteCarlo(config: MonteCarloConfig) {
-    this.send({ type: 'RUN_MONTE_CARLO', ...config });
+  public runHopfieldHFY(config: HopfieldConfig) {
+    this.send({ type: 'RUN_HOPFIELD_HFY', ...config });
   }
 
   public exportCircuit() {

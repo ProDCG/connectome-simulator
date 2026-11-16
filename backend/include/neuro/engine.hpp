@@ -18,6 +18,15 @@ struct EngineTelemetry {
     std::vector<float> sampled_voltages;
     std::vector<float> sampled_transmitters;
     std::vector<float> sampled_glucose;
+    std::vector<float> sampled_goldman_mv;
+    std::vector<float> sampled_theta;
+    std::vector<float> sampled_na_in;
+    std::vector<float> sampled_k_out;
+    std::vector<float> sampled_p_k;
+    std::vector<float> sampled_p_na;
+    std::vector<float> sampled_p_cl;
+    float hopfield_energy{0.0f};
+    float metabolic_power{0.0f};
     std::vector<OutputChannelState> output_decisions;
 };
 

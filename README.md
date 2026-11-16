@@ -16,6 +16,7 @@ neuro-circuit-studio/
 │   │   ├── synapses.hpp      # Forward-star CSR table & delay ring buffers
 │   │   ├── stimulus.hpp      # Waveform generator (DC, Pulse, Poisson, Sine)
 │   │   ├── evaluator.hpp     # Output rate/count decoder & digital logic state
+│   │   ├── hopfield_hfy.hpp  # Hopfield / HFY energy, attractors & Hebbian optimizer
 │   │   ├── engine.hpp        # Dual-timescale simulation coordinator
 │   │   ├── session.hpp       # Thread-safe mutation queue & circuit topology
 │   │   ├── schema.hpp        # JSON Circuit Serializer (.circuit.json)
@@ -30,13 +31,15 @@ neuro-circuit-studio/
     │   ├── types/            # TypeScript interfaces
     │   ├── services/         # WebSocket client connecting to ws://127.0.0.1:8080
     │   ├── store/            # Zustand state store
+    │   ├── utils/            # Biophysical & HFY fallback solver
     │   └── components/
-    │       ├── Viewport3D.tsx    # 3D Canvas (pick, place, wire, spike pulses)
+    │       ├── Viewport3D.tsx    # 3D Canvas (pick, place, wire, HFY/Goldman overlay)
     │       ├── ControlBar.tsx    # Play/Pause, Step, Speed, Import/Export
-    │       ├── InspectorPanel.tsx# Parameter sliders (a,b,c,d, chemicals, weights)
+    │       ├── InspectorPanel.tsx# Parameter sliders (Izhikevich, Goldman ions, weights)
+    │       ├── HopfieldPanel.tsx # HFY energy landscape, Nutrient×Stim & Hebbian optimizer
     │       ├── StimulusPanel.tsx # Input waveform generator panel
     │       ├── OutputPanel.tsx   # Output decoding & truth table verification
-    │       └── Oscilloscope.tsx  # Live rolling membrane potential chart v(t)
+    │       └── Oscilloscope.tsx  # Live rolling v(t) & dynamic Goldman E_rest(t) chart
 ```
 
 ---
@@ -62,6 +65,19 @@ Chemicals operate locally per neuron to understand activation kinetics and scala
 4. **Metabolic Exhaustion Gating**:
    $$\text{Gate}_i^{\text{metabolic}} = \frac{1}{1 + \exp\left(-30 \cdot (C_i^{\text{glc}} - C_i^{\text{crit}})\right)}$$
    *(If a neuron fires too rapidly without sufficient replenishment, it starves of ATP and enters depolarization block).*
+
+### C. Goldman-Hodgkin-Katz (GHK) Dynamic Ion & Permeability Thresholds
+Each neuron tracks intracellular/extracellular concentrations of $\text{K}^+$, $\text{Na}^+$, and $\text{Cl}^-$ along with membrane permeabilities ($P_K, P_{Na}, P_{Cl}$):
+- Action potential firing triggers $\text{Na}^+$ influx, $\text{K}^+$ efflux, and transient post-spike permeability shifts ($P_K \uparrow, P_{Cl} \downarrow, P_{Na} \downarrow$).
+- Electrical drive opens voltage-gated $\text{Na}^+$ channels, while a glucose/ATP-dependent $\text{Na}^+/\text{K}^+$-ATPase pump restores ionic gradients.
+- Live resting/threshold potential $E_{\text{rest},i}$ and dynamic Hopfield threshold $\theta_i$ are evaluated continuously via:
+  $$E_{\text{rest}, i} = 27\text{ mV} \cdot \ln\left(\frac{P_{K,i}[K^+]_{\text{out},i} + P_{Na,i}[Na^+]_{\text{out},i} + P_{Cl,i}[Cl^-]_{\text{in},i}}{P_{K,i}[K^+]_{\text{in},i} + P_{Na,i}[Na^+]_{\text{in},i} + P_{Cl,i}[Cl^-]_{\text{out},i}}\right)$$
+  $$\theta_i = \frac{V_{\text{crit}} - E_{\text{rest}, i}}{15\text{ mV}} \cdot \left(1 + 0.5(1 - C_i^{\text{glc}})\right)$$
+
+### D. Hopfield / Hopfield-Fenchel-Young (HFY) Energy Minimization
+Across binned firing patterns $\sigma^{(p)} \in \{0, 1\}^N$, the HFY analyzer computes pairwise Hebbian correlations $w_{ij}^{\text{Hebb}} = \frac{1}{P}\sum_{p=1}^P (2\sigma_i^{(p)}-1)(2\sigma_j^{(p)}-1)$, evaluates the Hopfield & Fenchel-Young energy landscape:
+$$E_{\text{Hopfield}}(\sigma) = -\frac{1}{2}\sum_{i \neq j} W_{ij}^{\text{eff}}\sigma_i\sigma_j + \sum_i \theta_i \sigma_i - \sum_i h_i \sigma_i$$
+maps $2^N$ attractor basins, sweeps Nutrient Saturation ($C_{\text{glc}}$) vs. Electrical Stimulation ($I_{\text{ext}}$), and optimizes synaptic weights toward energy-minimal circuits.
 
 ---
 

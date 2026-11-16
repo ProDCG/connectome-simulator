@@ -3,7 +3,7 @@ import { useCircuitStore } from '../store/circuitStore';
 import { simClient } from '../services/simClient';
 import {
   Play, Pause, StepForward, RotateCcw, Trash2,
-  MousePointer, PlusCircle, ArrowRight, Download, Upload, Activity, GitBranch, Layers
+  MousePointer, PlusCircle, ArrowRight, Download, Upload, Activity, Sparkles, Layers
 } from 'lucide-react';
 
 export const ControlBar: React.FC = () => {
@@ -14,9 +14,8 @@ export const ControlBar: React.FC = () => {
     dtMs, setTimestep,
     isConnected,
     latestTelemetry,
-    monteCarloConfig,
-    isRunningMonteCarlo,
-    runMonteCarlo,
+    isRunningHopfield,
+    runHopfieldAnalysis,
     setActiveRightTab,
   } = useCircuitStore();
 
@@ -143,17 +142,17 @@ export const ControlBar: React.FC = () => {
         </button>
       </div>
 
-      {/* Right: Markov Batch Button, Simulation Controls, Speed, Import/Export */}
+      {/* Right: HFY Energy Action Button, Simulation Controls, Speed, Import/Export */}
       <div className="flex items-center gap-2.5">
-        {/* One-Click Monte Carlo Markov Batch Action */}
+        {/* One-Click Hopfield / HFY Energy Analysis */}
         <button
-          onClick={runMonteCarlo}
-          disabled={isRunningMonteCarlo}
+          onClick={() => runHopfieldAnalysis(false)}
+          disabled={isRunningHopfield}
           className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-900/30 transition-all"
-          title="Resample weights, axon diameters & chemicals across X trials and build Markov Chain"
+          title="Evaluate Goldman thresholds, Hopfield / HFY energy landscape, and Nutrient × Stimulation efficiency"
         >
-          <GitBranch className="w-3.5 h-3.5" />
-          {isRunningMonteCarlo ? 'Running...' : `Markov Batch (${monteCarloConfig.num_trials}x)`}
+          <Sparkles className="w-3.5 h-3.5" />
+          {isRunningHopfield ? 'Analyzing...' : 'HFY Energy'}
         </button>
 
         {/* Sim Telemetry Counter & High-Fidelity Sampling Rate */}
@@ -161,6 +160,8 @@ export const ControlBar: React.FC = () => {
           <span>T: <span className="text-cyan-400">{latestTelemetry?.time_ms.toFixed(1) ?? '0.0'}ms</span></span>
           <span className="text-slate-600">|</span>
           <span>Spikes: <span className="text-emerald-400">{latestTelemetry?.active_spikes_count ?? 0}</span></span>
+          <span className="text-slate-600">|</span>
+          <span>E_H: <span className="text-amber-300">{(latestTelemetry?.hopfield_energy ?? 0).toFixed(2)}</span></span>
           <span className="text-slate-600">|</span>
           <div className="flex items-center gap-1">
             <span className="text-slate-400 text-[10px]">Sampling:</span>

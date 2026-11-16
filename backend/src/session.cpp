@@ -1,5 +1,5 @@
 #include "neuro/session.hpp"
-#include "neuro/monte_carlo.hpp"
+#include "neuro/hopfield_hfy.hpp"
 #include <algorithm>
 
 namespace neuro {
@@ -78,7 +78,7 @@ void Session::flush_commands() {
                     if (e.id == c.id) {
                         e.weight = c.weight;
                         if (c.diameter_um > 0.0f) e.diameter_um = c.diameter_um;
-                        e.delay_ms = c.delay_ms;
+                        if (c.delay_ms > 0.0f) e.delay_ms = c.delay_ms;
                         break;
                     }
                 }
@@ -271,6 +271,15 @@ EngineTelemetry Session::step_frame(size_t default_steps_per_frame) {
     user_telemetry.sampled_voltages = std::move(raw_telemetry.sampled_voltages);
     user_telemetry.sampled_transmitters = std::move(raw_telemetry.sampled_transmitters);
     user_telemetry.sampled_glucose = std::move(raw_telemetry.sampled_glucose);
+    user_telemetry.sampled_goldman_mv = std::move(raw_telemetry.sampled_goldman_mv);
+    user_telemetry.sampled_theta = std::move(raw_telemetry.sampled_theta);
+    user_telemetry.sampled_na_in = std::move(raw_telemetry.sampled_na_in);
+    user_telemetry.sampled_k_out = std::move(raw_telemetry.sampled_k_out);
+    user_telemetry.sampled_p_k = std::move(raw_telemetry.sampled_p_k);
+    user_telemetry.sampled_p_na = std::move(raw_telemetry.sampled_p_na);
+    user_telemetry.sampled_p_cl = std::move(raw_telemetry.sampled_p_cl);
+    user_telemetry.hopfield_energy = raw_telemetry.hopfield_energy;
+    user_telemetry.metabolic_power = raw_telemetry.metabolic_power;
 
     user_telemetry.output_decisions.reserve(raw_telemetry.output_decisions.size());
     for (auto dec : raw_telemetry.output_decisions) {
@@ -284,14 +293,14 @@ EngineTelemetry Session::step_frame(size_t default_steps_per_frame) {
     return user_telemetry;
 }
 
-MonteCarloResult Session::run_monte_carlo(const MonteCarloConfig& config) {
+HopfieldResult Session::run_hopfield_analysis(const HopfieldConfig& config) {
     flush_commands();
 
     std::vector<NodeDescriptor> nodes_copy;
     std::vector<EdgeDescriptor> edges_copy;
     std::vector<StimulusChannel> stimuli_copy;
     float dt = 0.05f;
-    float dt_chem = 1.0f;
+    float dt_chem = 0.5f;
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -302,7 +311,13 @@ MonteCarloResult Session::run_monte_carlo(const MonteCarloConfig& config) {
         dt_chem = engine_.dt_chem();
     }
 
-    return MonteCarloAnalyzer::run(nodes_copy, edges_copy, stimuli_copy, config, dt, dt_chem);
+    auto result = HopfieldHFYAnalyzer::run(nodes_copy, edges_copy, stimuli_copy, config, dt, dt_chem);
+    if (config.apply_optimized_weights && !result.edge_stats.empty()) {
+        for (const auto& es : result.edge_stats) {
+            push_command(CmdUpdateEdge{es.edge_id, es.recommended_weight, -1.0f, -1.0f});
+        }
+    }
+    return result;
 }
 
 } // namespace neuro

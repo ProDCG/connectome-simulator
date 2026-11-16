@@ -5,10 +5,10 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { StimulusPanel } from './components/StimulusPanel';
 import { OutputPanel } from './components/OutputPanel';
 import { Oscilloscope } from './components/Oscilloscope';
-import { MarkovPanel } from './components/MarkovPanel';
+import { HopfieldPanel } from './components/HopfieldPanel';
 import { MotifLibraryPanel } from './components/MotifLibraryPanel';
 import { useCircuitStore } from './store/circuitStore';
-import { Sliders, GitBranch, Layers } from 'lucide-react';
+import { Sliders, Sparkles, Layers } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { activeRightTab, setActiveRightTab } = useCircuitStore();
@@ -28,7 +28,7 @@ export const App: React.FC = () => {
           <Oscilloscope />
         </div>
 
-        {/* Right Sidebar: Tabbed Inspector, Markov Chain & Motif Library */}
+        {/* Right Sidebar: Tabbed Inspector, Hopfield / HFY & Motif Library */}
         <div className="w-96 flex flex-col border-l border-[#212836] bg-[#111620] h-full overflow-hidden">
           {/* Sidebar Navigation Tabs */}
           <div className="grid grid-cols-3 bg-[#0b0e14] border-b border-[#212836] p-1 gap-1 select-none">
@@ -45,15 +45,15 @@ export const App: React.FC = () => {
             </button>
 
             <button
-              onClick={() => setActiveRightTab('markov')}
+              onClick={() => setActiveRightTab('hopfield')}
               className={`py-1.5 rounded text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                activeRightTab === 'markov'
+                activeRightTab === 'hopfield'
                   ? 'bg-[#161b22] text-emerald-400 border border-[#212836] shadow'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <GitBranch className="w-3.5 h-3.5" />
-              Markov Chain
+              <Sparkles className="w-3.5 h-3.5" />
+              Hopfield / HFY
             </button>
 
             <button
@@ -80,9 +80,9 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {activeRightTab === 'markov' && (
+          {activeRightTab === 'hopfield' && (
             <div className="flex-1 overflow-y-auto">
-              <MarkovPanel />
+              <HopfieldPanel />
             </div>
           )}
 

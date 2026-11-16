@@ -29,6 +29,19 @@ export interface LocalChemParams {
   glc_replenish_rate: number;
   glc_cost_per_spike: number;
   glc_crit: number;
+  k_in_init: number;
+  k_out_init: number;
+  na_in_init: number;
+  na_out_init: number;
+  cl_in_init: number;
+  cl_out_init: number;
+  p_k_base: number;
+  p_na_base: number;
+  p_cl_base: number;
+  delta_na_spike: number;
+  delta_k_spike: number;
+  delta_cl_spike: number;
+  pump_rate: number;
 }
 
 export interface NodeData {
@@ -84,56 +97,90 @@ export interface TelemetryFrame {
   voltages: number[];
   transmitters: number[];
   glucose: number[];
+  goldman_mv?: number[];
+  theta?: number[];
+  na_in?: number[];
+  k_out?: number[];
+  p_k?: number[];
+  p_na?: number[];
+  p_cl?: number[];
+  hopfield_energy?: number;
+  metabolic_power?: number;
   output_decisions: OutputDecision[];
 }
 
-export interface MonteCarloConfig {
-  num_trials: number;
-  auto_calibrate?: boolean;
-  confidence?: number;
-  error_margin?: number;
-  trial_duration_ms: number;
-  causal_window_ms: number;
-  weight_sigma: number;
-  diameter_mean_um: number;
-  diameter_sigma: number;
-  chem_jitter: number;
-  v_noise_std: number;
+export interface HopfieldConfig {
+  eval_duration_ms: number;
+  bin_window_ms: number;
+  beta_inverse_temp: number;
+  hebbian_blend: number;
+  learning_rate: number;
+  apply_optimized_weights: boolean;
 }
 
-export interface EdgeMarkovStats {
+export interface AttractorState {
+  state_index: number;
+  pattern: number[];
+  hopfield_energy: number;
+  hfy_energy: number;
+  basin_fraction: number;
+  is_global_minimum: boolean;
+}
+
+export interface EnergySweepPoint {
+  nutrient_saturation: number;
+  stimulus_amplitude_pa: number;
+  mean_hfy_energy: number;
+  metabolic_cost: number;
+  mean_theta: number;
+  mean_goldman_mv: number;
+  firing_rate_hz: number;
+}
+
+export interface NodeGoldmanStats {
+  node_id: number;
+  mean_goldman_mv: number;
+  min_goldman_mv: number;
+  max_goldman_mv: number;
+  mean_theta: number;
+  na_in_mm: number;
+  k_out_mm: number;
+  p_k: number;
+  p_na: number;
+  p_cl: number;
+  mean_firing_rate_hz: number;
+  mean_glucose: number;
+  metabolic_energy_used: number;
+}
+
+export interface EdgeHebbianStats {
   edge_id: number;
   source_id: number;
   target_id: number;
-  distance_um?: number;
-  transition_probability: number;
-  mean_sampled_diameter_um?: number;
-  std_sampled_diameter_um?: number;
-  mean_sampled_weight: number;
-  std_sampled_weight: number;
-  mean_sampled_delay_ms: number;
-  std_sampled_delay_ms: number;
-  mean_latency_ms: number;
+  current_weight: number;
+  hebbian_correlation: number;
+  recommended_weight: number;
+  energy_contribution: number;
 }
 
-export interface NodeMarkovStats {
-  node_id: number;
-  firing_probability: number;
-  mean_firing_rate_hz: number;
-  mean_glucose_min: number;
-  starvation_probability: number;
-}
-
-export interface MonteCarloResult {
-  type: 'MONTE_CARLO_RESULT';
-  num_trials: number;
-  recommended_trials?: number;
-  trial_duration_ms: number;
+export interface HopfieldResult {
+  type: 'HOPFIELD_HFY_RESULT';
   wall_time_ms: number;
+  num_bins_evaluated: number;
+  current_hopfield_energy: number;
+  current_hfy_energy: number;
+  optimal_hfy_energy: number;
+  energy_reduction_pct: number;
   node_ids: number[];
-  transition_matrix: number[];
-  edge_stats: EdgeMarkovStats[];
-  node_stats: NodeMarkovStats[];
+  hebbian_matrix: number[];
+  coupling_matrix: number[];
+  energy_trajectory_times_ms: number[];
+  energy_trajectory_values: number[];
+  attractors: AttractorState[];
+  nutrient_stimulus_sweep: EnergySweepPoint[];
+  node_stats: NodeGoldmanStats[];
+  edge_stats: EdgeHebbianStats[];
+  weights_updated: boolean;
 }
 
 export interface MotifTemplate {
@@ -152,8 +199,8 @@ export interface MotifTemplate {
     weight: number;
     delay_ms: number;
   }>;
-  markov_summary?: {
-    mean_edge_prob: number;
-    reliability_score: number;
+  hfy_summary?: {
+    mean_hfy_energy: number;
+    energy_efficiency: number;
   };
 }

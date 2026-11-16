@@ -48,7 +48,20 @@ std::string CircuitSerializer::export_json(const Session& session, const std::st
             {"glc_max", n.chem.glc_max},
             {"glc_replenish_rate", n.chem.glc_replenish_rate},
             {"glc_cost_per_spike", n.chem.glc_cost_per_spike},
-            {"glc_crit", n.chem.glc_crit}
+            {"glc_crit", n.chem.glc_crit},
+            {"k_in_init", n.chem.k_in_init},
+            {"k_out_init", n.chem.k_out_init},
+            {"na_in_init", n.chem.na_in_init},
+            {"na_out_init", n.chem.na_out_init},
+            {"cl_in_init", n.chem.cl_in_init},
+            {"cl_out_init", n.chem.cl_out_init},
+            {"p_k_base", n.chem.p_k_base},
+            {"p_na_base", n.chem.p_na_base},
+            {"p_cl_base", n.chem.p_cl_base},
+            {"delta_na_spike", n.chem.delta_na_spike},
+            {"delta_k_spike", n.chem.delta_k_spike},
+            {"delta_cl_spike", n.chem.delta_cl_spike},
+            {"pump_rate", n.chem.pump_rate}
         };
         nodes_arr.push_back(jn);
     }
@@ -110,6 +123,19 @@ bool CircuitSerializer::import_json(Session& session, const std::string& json_st
                     n.chem.glc_replenish_rate = jc.value("glc_replenish_rate", 0.05f);
                     n.chem.glc_cost_per_spike = jc.value("glc_cost_per_spike", 0.06f);
                     n.chem.glc_crit = jc.value("glc_crit", 0.15f);
+                    n.chem.k_in_init = jc.value("k_in_init", 140.0f);
+                    n.chem.k_out_init = jc.value("k_out_init", 4.0f);
+                    n.chem.na_in_init = jc.value("na_in_init", 12.0f);
+                    n.chem.na_out_init = jc.value("na_out_init", 145.0f);
+                    n.chem.cl_in_init = jc.value("cl_in_init", 4.0f);
+                    n.chem.cl_out_init = jc.value("cl_out_init", 110.0f);
+                    n.chem.p_k_base = jc.value("p_k_base", 1.00f);
+                    n.chem.p_na_base = jc.value("p_na_base", 0.05f);
+                    n.chem.p_cl_base = jc.value("p_cl_base", 0.10f);
+                    n.chem.delta_na_spike = jc.value("delta_na_spike", 1.2f);
+                    n.chem.delta_k_spike = jc.value("delta_k_spike", 1.2f);
+                    n.chem.delta_cl_spike = jc.value("delta_cl_spike", 0.2f);
+                    n.chem.pump_rate = jc.value("pump_rate", 0.08f);
                 }
 
                 session.push_command(CmdPlaceNeuron{n});

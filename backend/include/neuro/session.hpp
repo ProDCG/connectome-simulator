@@ -117,8 +117,8 @@ public:
     std::vector<NodeDescriptor> get_nodes() const;
     std::vector<EdgeDescriptor> get_edges() const;
 
-    // Execute multi-trial stochastic Monte Carlo & Markov Chain evaluation
-    struct MonteCarloResult run_monte_carlo(const struct MonteCarloConfig& config);
+    // Execute Hopfield / HFY energy landscape, Goldman threshold & Hebbian optimization
+    struct HopfieldResult run_hopfield_analysis(const struct HopfieldConfig& config);
 
 private:
     void flush_commands();

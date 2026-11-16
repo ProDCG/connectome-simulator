@@ -3,31 +3,30 @@ import { Canvas, useFrame, ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useCircuitStore } from '../store/circuitStore';
-import { NodeData, EdgeData, EdgeMarkovStats, NodeMarkovStats } from '../types/circuit';
+import { NodeData, EdgeData, EdgeHebbianStats, NodeGoldmanStats } from '../types/circuit';
 
 const NeuronNode: React.FC<{
   node: NodeData;
   isSelected: boolean;
   isWireSource: boolean;
   isSpiking: boolean;
-  markovStat?: NodeMarkovStats;
-  showMarkov: boolean;
+  goldmanStat?: NodeGoldmanStats;
+  showHopfield: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
-}> = ({ node, isSelected, isWireSource, isSpiking, markovStat, showMarkov, onClick }) => {
+}> = ({ node, isSelected, isWireSource, isSpiking, goldmanStat, showHopfield, onClick }) => {
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
   const heatRef = useRef(0);
 
   const baseColorHex = useMemo(() => {
-    if (node.type === 'Inhibitory') return '#e11d48'; // Smooth Rose
-    if (node.type === 'Pacemaker') return '#9333ea';  // Smooth Purple
-    return '#2563eb'; // Smooth Royal Blue
+    if (node.type === 'Inhibitory') return '#e11d48';
+    if (node.type === 'Pacemaker') return '#9333ea';
+    return '#2563eb';
   }, [node.type]);
 
   const baseColor = useMemo(() => new THREE.Color(baseColorHex), [baseColorHex]);
   const activeColor = useMemo(() => new THREE.Color('#38bdf8'), []);
 
   useFrame((_, delta) => {
-    // Smooth thermal envelope: gentle rise, slow exponential decay (NO strobing or scale popping)
     if (isSpiking) {
       heatRef.current = Math.min(1.0, heatRef.current + 0.35);
     } else {
@@ -67,7 +66,7 @@ const NeuronNode: React.FC<{
         </mesh>
       )}
 
-      {/* Node Label & Optional Markov Firing Probability */}
+      {/* Node Label & Goldman Potential / Hopfield Threshold Overlay */}
       <Html position={[0, 7.2, 0]} center distanceFactor={85}>
         <div
           className={`px-2 py-0.5 rounded text-[10px] font-mono whitespace-nowrap pointer-events-none transition-colors ${
@@ -77,9 +76,9 @@ const NeuronNode: React.FC<{
           }`}
         >
           <span>#{node.id} ({node.type[0]})</span>
-          {showMarkov && markovStat && (
-            <span className="ml-1.5 text-emerald-400 font-semibold">
-              {(markovStat.firing_probability * 100).toFixed(0)}%
+          {showHopfield && goldmanStat && (
+            <span className="ml-1.5 text-purple-300 font-semibold">
+              θ={goldmanStat.mean_theta.toFixed(2)} • {goldmanStat.mean_goldman_mv.toFixed(1)}mV
             </span>
           )}
         </div>
@@ -94,16 +93,15 @@ const AxonEdge: React.FC<{
   targetNode?: NodeData;
   isSelected: boolean;
   isSourceSpiking: boolean;
-  markovStat?: EdgeMarkovStats;
-  showMarkov: boolean;
+  hebbianStat?: EdgeHebbianStats;
+  showHopfield: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
-}> = ({ edge, sourceNode, targetNode, isSelected, isSourceSpiking, markovStat, showMarkov, onClick }) => {
+}> = ({ edge, sourceNode, targetNode, isSelected, isSourceSpiking, hebbianStat, showHopfield, onClick }) => {
   const pulseRef = useRef<THREE.Mesh>(null);
   const progressRef = useRef(0);
 
   const isExcitatory = sourceNode?.type !== 'Inhibitory';
 
-  // Memoize curve and Three.Line object so we never allocate GPU geometries on every frame
   const { curve, mid, lineObj } = useMemo(() => {
     if (!sourceNode || !targetNode) {
       return { curve: null, mid: new THREE.Vector3(), lineObj: null };
@@ -117,15 +115,15 @@ const AxonEdge: React.FC<{
     const pts = c.getPoints(28);
     const geom = new THREE.BufferGeometry().setFromPoints(pts);
 
-    // Color based on Markov probability if overlay is active, otherwise E/I type
+    // Color based on Hebbian correlation w_ij if overlay is active, otherwise E/I type
     let strokeColor = isExcitatory ? '#38bdf8' : '#fb7185';
     let opacity = 0.65;
-    if (showMarkov && markovStat) {
-      const p = markovStat.transition_probability;
-      opacity = 0.35 + 0.65 * Math.min(1.0, p);
-      if (p >= 0.65) strokeColor = '#34d399';      // High causal reliability (Emerald)
-      else if (p >= 0.25) strokeColor = '#fbbf24'; // Moderate transition (Amber)
-      else strokeColor = '#64748b';                // Weak / sub-threshold (Slate)
+    if (showHopfield && hebbianStat) {
+      const corr = hebbianStat.hebbian_correlation;
+      opacity = 0.35 + 0.65 * Math.min(1.0, Math.abs(corr));
+      if (corr >= 0.45) strokeColor = '#34d399';       // Strong cooperative Hebbian coupling
+      else if (corr >= 0.0) strokeColor = '#fbbf24';   // Moderate positive coupling
+      else strokeColor = '#f43f5e';                    // Inhibitory / anti-correlated coupling
     }
     if (isSelected) {
       strokeColor = '#22d3ee';
@@ -142,7 +140,7 @@ const AxonEdge: React.FC<{
   }, [
     sourceNode?.position[0], sourceNode?.position[1], sourceNode?.position[2],
     targetNode?.position[0], targetNode?.position[1], targetNode?.position[2],
-    isExcitatory, isSelected, showMarkov, markovStat?.transition_probability
+    isExcitatory, isSelected, showHopfield, hebbianStat?.hebbian_correlation
   ]);
 
   useFrame((_, delta) => {
@@ -168,7 +166,9 @@ const AxonEdge: React.FC<{
 
   if (!sourceNode || !targetNode || !lineObj) return null;
 
-  const probPct = markovStat ? (markovStat.transition_probability * 100).toFixed(0) : null;
+  const hebbStr = hebbianStat
+    ? (hebbianStat.hebbian_correlation >= 0 ? `+${hebbianStat.hebbian_correlation.toFixed(2)}` : hebbianStat.hebbian_correlation.toFixed(2))
+    : null;
 
   return (
     <group>
@@ -181,7 +181,7 @@ const AxonEdge: React.FC<{
         <meshBasicMaterial color={isExcitatory ? '#7dd3fc' : '#fda4af'} transparent opacity={0.85} />
       </mesh>
 
-      {/* Midpoint Badge: Weight/Delay + Markov Transition Probability */}
+      {/* Midpoint Badge: Weight + Hebbian Coupling w_ij */}
       <Html position={[mid.x, mid.y + 1.2, mid.z]} center distanceFactor={95}>
         <div
           onClick={onClick as any}
@@ -192,18 +192,18 @@ const AxonEdge: React.FC<{
           }`}
         >
           <span>w:{edge.weight.toFixed(1)}</span>
-          {showMarkov && probPct !== null && (
+          {showHopfield && hebbStr !== null && (
             <span
               className={`px-1 rounded font-bold ${
-                markovStat!.transition_probability >= 0.65
+                hebbianStat!.hebbian_correlation >= 0.45
                   ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60'
-                  : markovStat!.transition_probability >= 0.25
+                  : hebbianStat!.hebbian_correlation >= 0.0
                   ? 'bg-amber-950 text-amber-300 border border-amber-700/60'
-                  : 'bg-slate-800 text-slate-400'
+                  : 'bg-rose-950 text-rose-300 border border-rose-700/60'
               }`}
-              title="Empirical Markov Transition Probability P(Target fires | Source fires)"
+              title="Pairwise Hebbian Correlation w_ij"
             >
-              P={probPct}%
+              w_ij={hebbStr}
             </span>
           )}
         </div>
@@ -226,9 +226,9 @@ export const Viewport3D: React.FC = () => {
     addNode,
     addEdge,
     latestTelemetry,
-    monteCarloResult,
-    showMarkovOverlay,
-    setShowMarkovOverlay,
+    hopfieldResult,
+    showHopfieldOverlay,
+    setShowHopfieldOverlay,
   } = useCircuitStore();
 
   const handlePlaneClick = (e: ThreeEvent<MouseEvent>) => {
@@ -269,24 +269,24 @@ export const Viewport3D: React.FC = () => {
   const spikedSet = useMemo(() => new Set(latestTelemetry?.spiked_indices ?? []), [latestTelemetry]);
 
   const edgeStatsMap = useMemo(() => {
-    const map = new Map<number, EdgeMarkovStats>();
-    if (monteCarloResult) {
-      for (const es of monteCarloResult.edge_stats) {
+    const map = new Map<number, EdgeHebbianStats>();
+    if (hopfieldResult) {
+      for (const es of hopfieldResult.edge_stats) {
         map.set(es.edge_id, es);
       }
     }
     return map;
-  }, [monteCarloResult]);
+  }, [hopfieldResult]);
 
   const nodeStatsMap = useMemo(() => {
-    const map = new Map<number, NodeMarkovStats>();
-    if (monteCarloResult) {
-      for (const ns of monteCarloResult.node_stats) {
+    const map = new Map<number, NodeGoldmanStats>();
+    if (hopfieldResult) {
+      for (const ns of hopfieldResult.node_stats) {
         map.set(ns.node_id, ns);
       }
     }
     return map;
-  }, [monteCarloResult]);
+  }, [hopfieldResult]);
 
   return (
     <div className="w-full h-full relative bg-[#07090e]">
@@ -332,8 +332,8 @@ export const Viewport3D: React.FC = () => {
               targetNode={dst}
               isSelected={selectedEdgeId === edge.id}
               isSourceSpiking={src ? spikedSet.has(src.id) : false}
-              markovStat={edgeStatsMap.get(edge.id)}
-              showMarkov={showMarkovOverlay && !!monteCarloResult}
+              hebbianStat={edgeStatsMap.get(edge.id)}
+              showHopfield={showHopfieldOverlay && !!hopfieldResult}
               onClick={(e) => handleEdgeClick(edge.id, e)}
             />
           );
@@ -347,28 +347,28 @@ export const Viewport3D: React.FC = () => {
             isSelected={selectedNodeId === node.id}
             isWireSource={wireSourceNodeId === node.id}
             isSpiking={spikedSet.has(node.id)}
-            markovStat={nodeStatsMap.get(node.id)}
-            showMarkov={showMarkovOverlay && !!monteCarloResult}
+            goldmanStat={nodeStatsMap.get(node.id)}
+            showHopfield={showHopfieldOverlay && !!hopfieldResult}
             onClick={(e) => handleNodeClick(node.id, e)}
           />
         ))}
       </Canvas>
 
-      {/* Top-Left Markov Overlay Toggle Badge */}
-      {monteCarloResult && (
+      {/* Top-Left Hopfield / HFY Overlay Toggle Badge */}
+      {hopfieldResult && (
         <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#0b0e14]/90 backdrop-blur border border-[#212836] px-3 py-1.5 rounded-lg text-xs font-mono">
           <span className="text-emerald-400 font-semibold">
-            Markov Chain ({monteCarloResult.num_trials} trials)
+            Hopfield / HFY (E* = {hopfieldResult.optimal_hfy_energy.toFixed(2)})
           </span>
           <button
-            onClick={() => setShowMarkovOverlay(!showMarkovOverlay)}
+            onClick={() => setShowHopfieldOverlay(!showHopfieldOverlay)}
             className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-              showMarkovOverlay
+              showHopfieldOverlay
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#161b22] text-slate-400 border border-[#212836]'
             }`}
           >
-            {showMarkovOverlay ? 'Overlay ON' : 'Overlay OFF'}
+            {showHopfieldOverlay ? 'Overlay ON' : 'Overlay OFF'}
           </button>
         </div>
       )}

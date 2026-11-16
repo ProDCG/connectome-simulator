@@ -1,0 +1,706 @@
+import {
+  NodeData,
+  EdgeData,
+  StimulusData,
+  HopfieldConfig,
+  HopfieldResult,
+  AttractorState,
+  EnergySweepPoint,
+  NodeGoldmanStats,
+  EdgeHebbianStats,
+} from '../types/circuit';
+
+export const BASELINE_GOLDMAN_MV = -69.2775;
+
+export function computeGoldmanPotentialMv(
+  p_k: number,
+  p_na: number,
+  p_cl: number,
+  k_in: number,
+  k_out: number,
+  na_in: number,
+  na_out: number,
+  cl_in: number,
+  cl_out: number
+): number {
+  const num = Math.max(1e-4, p_k * k_out + p_na * na_out + p_cl * cl_in);
+  const den = Math.max(1e-4, p_k * k_in + p_na * na_in + p_cl * cl_out);
+  return 27.0 * Math.log(num / den);
+}
+
+export function computeHopfieldTheta(goldmanMv: number, glcSaturation: number): number {
+  const V_CRIT_MV = -50.0;
+  const glc = Math.max(0.0, Math.min(1.5, glcSaturation));
+  const metabolicFactor = 1.0 + 0.5 * Math.max(0.0, 1.0 - glc);
+  return ((V_CRIT_MV - goldmanMv) / 15.0) * metabolicFactor;
+}
+
+export function computeHopfieldEnergy(
+  N: number,
+  binaryState: number[],
+  couplingMatrix: number[],
+  theta: number[],
+  extDrive?: number[]
+): number {
+  let interaction = 0.0;
+  let thresholdTerm = 0.0;
+  let extTerm = 0.0;
+  for (let i = 0; i < N; i++) {
+    const si = binaryState[i] ? 1.0 : 0.0;
+    thresholdTerm += theta[i] * si;
+    if (extDrive) extTerm += extDrive[i] * si;
+    if (si === 0) continue;
+    for (let j = 0; j < N; j++) {
+      if (i !== j) {
+        const sj = binaryState[j] ? 1.0 : 0.0;
+        interaction += couplingMatrix[i * N + j] * si * sj;
+      }
+    }
+  }
+  return -0.5 * interaction + thresholdTerm - extTerm;
+}
+
+export function computeHFYEnergy(
+  N: number,
+  binaryState: number[],
+  couplingMatrix: number[],
+  theta: number[],
+  glcLevels: number[],
+  extDrive: number[],
+  storedPatterns: number[][],
+  beta: number
+): number {
+  const eHop = computeHopfieldEnergy(N, binaryState, couplingMatrix, theta, extDrive);
+  let eMet = 0.0;
+  for (let i = 0; i < N; i++) {
+    if (binaryState[i]) {
+      const glc = Math.max(0.0, Math.min(1.5, glcLevels[i] ?? 1.0));
+      eMet += 0.35 * (1.25 - glc);
+    }
+  }
+
+  let eLse = 0.0;
+  if (storedPatterns.length > 0 && beta > 0.01 && N > 0) {
+    let maxSim = -1e9;
+    const sims: number[] = [];
+    for (const pat of storedPatterns) {
+      let dot = 0.0;
+      for (let i = 0; i < N; i++) {
+        dot += (binaryState[i] ? 1.0 : -1.0) * (pat[i] ? 1.0 : -1.0);
+      }
+      const scaled = beta * (dot / N);
+      sims.push(scaled);
+      if (scaled > maxSim) maxSim = scaled;
+    }
+    let sumExp = 0.0;
+    for (const s of sims) sumExp += Math.exp(s - maxSim);
+    const lse = maxSim + Math.log(Math.max(1e-6, sumExp / sims.length));
+    eLse = -lse / beta;
+  }
+
+  return eHop + eMet + eLse;
+}
+
+function buildSymmetrizedCoupling(
+  nodes: NodeData[],
+  edges: EdgeData[],
+  idToIdx: Map<number, number>,
+  overrideWeights?: number[]
+): number[] {
+  const N = nodes.length;
+  const wDir = new Array<number>(N * N).fill(0);
+  edges.forEach((ed, eIdx) => {
+    const i = idToIdx.get(ed.source);
+    const j = idToIdx.get(ed.target);
+    if (i === undefined || j === undefined || i === j) return;
+    const src = nodes[i];
+    const dst = nodes[j];
+    const dx = dst.position[0] - src.position[0];
+    const dy = dst.position[1] - src.position[1];
+    const dz = dst.position[2] - src.position[2];
+    const distUm = Math.max(10.0, Math.sqrt(dx * dx + dy * dy + dz * dz) * 5.0);
+    const diam = Math.max(0.1, ed.diameter_um ?? 0.6);
+    const lambdaEff = 800.0 * Math.sqrt(diam / 0.6);
+    const atten = Math.exp(-distUm / lambdaEff);
+    const sign = src.type === 'Inhibitory' ? -1.0 : 1.0;
+    const wRaw = overrideWeights ? overrideWeights[eIdx] : ed.weight;
+    wDir[i * N + j] += (sign * Math.abs(wRaw) * atten) / 20.0;
+  });
+
+  const wSym = new Array<number>(N * N).fill(0);
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      const s = 0.5 * (wDir[i * N + j] + wDir[j * N + i]);
+      wSym[i * N + j] = s;
+      wSym[j * N + i] = s;
+    }
+  }
+  return wSym;
+}
+
+function runBiophysicalTrajectory(
+  nodes: NodeData[],
+  edges: EdgeData[],
+  stimuli: Record<number, StimulusData>,
+  idToIdx: Map<number, number>,
+  durationMs: number,
+  dtMs: number,
+  glcOverride?: number,
+  stimAmplitudeOverride?: number
+) {
+  const N = nodes.length;
+  const v = nodes.map(n => n.izhikevich.v_init);
+  const u = nodes.map(n => n.izhikevich.u_init);
+  const iSyn = new Array<number>(N).fill(0);
+  const iBase = nodes.map(n => (n.type === 'Pacemaker' ? 15.0 : 0.0));
+  const cTrans = new Array<number>(N).fill(0);
+  const glcMax = nodes.map(n => (glcOverride !== undefined ? glcOverride : n.chemical.glc_max));
+  const glc = glcMax.slice();
+  const gate = glc.map((g, i) => 1.0 / (1.0 + Math.exp(-30.0 * (g - nodes[i].chemical.glc_crit))));
+  const recGain = new Array<number>(N).fill(1.0);
+
+  const kIn = nodes.map(n => n.chemical.k_in_init);
+  const kOut = nodes.map(n => n.chemical.k_out_init);
+  const naIn = nodes.map(n => n.chemical.na_in_init);
+  const naOut = nodes.map(n => n.chemical.na_out_init);
+  const clIn = nodes.map(n => n.chemical.cl_in_init);
+  const clOut = nodes.map(n => n.chemical.cl_out_init);
+  const pK = nodes.map(n => n.chemical.p_k_base);
+  const pNa = nodes.map(n => n.chemical.p_na_base);
+  const pCl = nodes.map(n => n.chemical.p_cl_base);
+  const goldmanMv = nodes.map((_, i) =>
+    computeGoldmanPotentialMv(pK[i], pNa[i], pCl[i], kIn[i], kOut[i], naIn[i], naOut[i], clIn[i], clOut[i])
+  );
+  const theta = goldmanMv.map((g, i) => computeHopfieldTheta(g, glc[i]));
+
+  // Simple circular delay buffer per neuron
+  const maxDelaySteps = 600;
+  const ring = Array.from({ length: N }, () => new Float32Array(maxDelaySteps));
+  let head = 0;
+
+  const outgoing = Array.from({ length: N }, () => [] as Array<{ dst: number; w: number; dSteps: number }>);
+  edges.forEach((ed) => {
+    const sIdx = idToIdx.get(ed.source);
+    const dIdx = idToIdx.get(ed.target);
+    if (sIdx === undefined || dIdx === undefined) return;
+    const src = nodes[sIdx];
+    const dst = nodes[dIdx];
+    const dx = dst.position[0] - src.position[0];
+    const dy = dst.position[1] - src.position[1];
+    const dz = dst.position[2] - src.position[2];
+    const distUm = Math.max(10.0, Math.sqrt(dx * dx + dy * dy + dz * dz) * 5.0);
+    const diam = Math.max(0.1, ed.diameter_um ?? 0.6);
+    const vel = 0.6 * Math.sqrt(diam);
+    const delayMs = ed.delay_ms > 0 ? ed.delay_ms : (distUm / 1000.0) / vel;
+    const lambdaEff = 800.0 * Math.sqrt(diam / 0.6);
+    const atten = Math.exp(-distUm / lambdaEff);
+    const sign = src.type === 'Inhibitory' ? -1.0 : 1.0;
+    const wEff = sign * Math.abs(ed.weight) * atten;
+    const dSteps = Math.max(1, Math.min(maxDelaySteps - 1, Math.round(delayMs / dtMs)));
+    outgoing[sIdx].push({ dst: dIdx, w: wEff, dSteps });
+  });
+
+  const activeStimChannels: Array<{ idx: number; stim: StimulusData }> = [];
+  for (const st of Object.values(stimuli)) {
+    const idx = idToIdx.get(st.target_neuron_id);
+    if (idx !== undefined && st.active && st.waveform !== 'None') {
+      activeStimChannels.push({
+        idx,
+        stim: stimAmplitudeOverride !== undefined ? { ...st, amplitude_pa: stimAmplitudeOverride } : st,
+      });
+    }
+  }
+  if (activeStimChannels.length === 0 && stimAmplitudeOverride !== undefined && stimAmplitudeOverride > 0 && N > 0) {
+    activeStimChannels.push({
+      idx: 0,
+      stim: {
+        target_neuron_id: nodes[0].id,
+        waveform: 'DCCurrent',
+        amplitude_pa: stimAmplitudeOverride,
+        frequency_hz: 40,
+        duty_cycle: 0.5,
+        phase_deg: 0,
+        active: true,
+      },
+    });
+  }
+
+  const totalSteps = Math.max(1, Math.round(durationMs / dtMs));
+  const chemRatio = Math.max(1, Math.round(0.5 / dtMs));
+  const synDecay = Math.exp(-dtMs / 3.0);
+  const naAlpha = Math.min(1.0, dtMs / 12.0);
+  const permAlpha = 1.0 - Math.exp(-0.5 / 4.0);
+
+  const spikeTimes: number[][] = Array.from({ length: N }, () => []);
+  const sumGoldman = new Array<number>(N).fill(0);
+  const minGoldman = new Array<number>(N).fill(1e6);
+  const maxGoldman = new Array<number>(N).fill(-1e6);
+  const sumTheta = new Array<number>(N).fill(0);
+  const sumGlc = new Array<number>(N).fill(0);
+  const sumExt = new Array<number>(N).fill(0);
+  const metabolicWork = new Array<number>(N).fill(0);
+
+  const stepThetaSamples: number[][] = [];
+  const stepGlcSamples: number[][] = [];
+  const stepExtSamples: number[][] = [];
+
+  for (let step = 0; step < totalSteps; step++) {
+    const tMs = step * dtMs;
+    const iExt = new Array<number>(N).fill(0);
+
+    for (const ch of activeStimChannels) {
+      const s = ch.stim;
+      let inj = 0;
+      if (s.waveform === 'DCCurrent') {
+        inj = s.amplitude_pa;
+      } else if (s.waveform === 'PulseTrain' && s.frequency_hz > 0) {
+        const period = 1000.0 / s.frequency_hz;
+        const phaseOff = (s.phase_deg / 360.0) * period;
+        let tMod = (tMs + phaseOff) % period;
+        if (tMod < 0) tMod += period;
+        if (tMod < period * s.duty_cycle) inj = s.amplitude_pa;
+      } else if (s.waveform === 'SineWave' && s.frequency_hz > 0) {
+        const omega = 2 * Math.PI * (s.frequency_hz / 1000.0);
+        inj = s.amplitude_pa * Math.sin(omega * tMs + (s.phase_deg * Math.PI) / 180.0);
+      } else if (s.waveform === 'PoissonSpikes') {
+        const prob = s.frequency_hz * (dtMs / 1000.0);
+        if (((step * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff < prob) {
+          inj = s.amplitude_pa;
+        }
+      }
+      iExt[ch.idx] += inj;
+    }
+
+    for (let i = 0; i < N; i++) {
+      iSyn[i] += ring[i][head];
+      ring[i][head] = 0;
+    }
+    head = (head + 1) % maxDelaySteps;
+
+    const spikedNow = new Array<boolean>(N).fill(false);
+
+    for (let i = 0; i < N; i++) {
+      const chem = nodes[i].chemical;
+      const izh = nodes[i].izhikevich;
+      const iDriveRaw = iSyn[i] + iExt[i] + iBase[i];
+      const iDrive = Math.max(0.0, iDriveRaw) * gate[i];
+      const targetPNa = chem.p_na_base + 0.0012 * Math.min(iDrive, 60.0);
+      pNa[i] += naAlpha * (targetPNa - pNa[i]);
+
+      goldmanMv[i] = computeGoldmanPotentialMv(
+        pK[i], pNa[i], pCl[i], kIn[i], kOut[i], naIn[i], naOut[i], clIn[i], clOut[i]
+      );
+      theta[i] = computeHopfieldTheta(goldmanMv[i], glc[i]);
+
+      const goldmanBias = 0.25 * (goldmanMv[i] - BASELINE_GOLDMAN_MV);
+      const iTot = iDriveRaw * gate[i] + goldmanBias;
+
+      const vCurr = v[i];
+      const uCurr = u[i];
+      const vNext = vCurr + dtMs * (0.04 * vCurr * vCurr + 5.0 * vCurr + 140.0 - uCurr + iTot);
+      const uNext = uCurr + dtMs * (izh.a * (izh.b * vCurr - uCurr));
+
+      if (vNext >= 30.0) {
+        spikedNow[i] = true;
+        v[i] = izh.c;
+        u[i] = uNext + izh.d;
+        spikeTimes[i].push(tMs);
+
+        cTrans[i] += chem.q_release;
+        glc[i] = Math.max(0.0, glc[i] - chem.glc_cost_per_spike);
+        metabolicWork[i] += chem.glc_cost_per_spike;
+
+        naIn[i] += chem.delta_na_spike;
+        naOut[i] = Math.max(5.0, naOut[i] - chem.delta_na_spike);
+        kOut[i] += chem.delta_k_spike;
+        kIn[i] = Math.max(5.0, kIn[i] - chem.delta_k_spike);
+        clIn[i] += chem.delta_cl_spike;
+
+        pK[i] = Math.min(3.0, pK[i] + 0.35);
+        pCl[i] = Math.max(0.01, pCl[i] * 0.80);
+        pNa[i] = Math.max(0.01, chem.p_na_base * 0.60);
+
+        goldmanMv[i] = computeGoldmanPotentialMv(
+          pK[i], pNa[i], pCl[i], kIn[i], kOut[i], naIn[i], naOut[i], clIn[i], clOut[i]
+        );
+        theta[i] = computeHopfieldTheta(goldmanMv[i], glc[i]);
+
+        const gain = recGain[i] * gate[i];
+        for (const edge of outgoing[i]) {
+          const slot = (head + edge.dSteps - 1) % maxDelaySteps;
+          ring[edge.dst][slot] += edge.w * gain;
+        }
+      } else {
+        v[i] = vNext;
+        u[i] = uNext;
+      }
+
+      iSyn[i] *= synDecay;
+      sumGoldman[i] += goldmanMv[i];
+      if (goldmanMv[i] < minGoldman[i]) minGoldman[i] = goldmanMv[i];
+      if (goldmanMv[i] > maxGoldman[i]) maxGoldman[i] = goldmanMv[i];
+      sumTheta[i] += theta[i];
+      sumGlc[i] += glc[i];
+      sumExt[i] += iExt[i] / 20.0;
+      metabolicWork[i] += dtMs * chem.pump_rate * (1.0 - glc[i]) * 0.25;
+    }
+
+    if ((step + 1) % chemRatio === 0) {
+      const dtChem = 0.5;
+      for (let i = 0; i < N; i++) {
+        const chem = nodes[i].chemical;
+        cTrans[i] *= Math.exp(-dtChem / Math.max(0.1, chem.tau_clearance_ms));
+        if (cTrans[i] > 0.001) {
+          const cp = Math.pow(cTrans[i], chem.hill_coeff);
+          const kp = Math.pow(chem.kd_saturation, chem.hill_coeff);
+          recGain[i] = 1.0 + cp / (kp + cp);
+        } else {
+          recGain[i] = 1.0;
+        }
+
+        const gMax = Math.max(0.01, glcMax[i]);
+        let g = glc[i] + dtChem * chem.glc_replenish_rate * (gMax - glc[i]);
+        g = Math.max(0.0, Math.min(gMax, g));
+        glc[i] = g;
+        gate[i] = 1.0 / (1.0 + Math.exp(-30.0 * (g - chem.glc_crit)));
+
+        const pumpAlpha = Math.min(1.0, dtChem * chem.pump_rate * g * gate[i]);
+        naIn[i] += pumpAlpha * (chem.na_in_init - naIn[i]);
+        naOut[i] += pumpAlpha * (chem.na_out_init - naOut[i]);
+        kIn[i] += pumpAlpha * (chem.k_in_init - kIn[i]);
+        kOut[i] += pumpAlpha * (chem.k_out_init - kOut[i]);
+        clIn[i] += pumpAlpha * (chem.cl_in_init - clIn[i]);
+        clOut[i] += pumpAlpha * (chem.cl_out_init - clOut[i]);
+
+        pK[i] += permAlpha * (chem.p_k_base - pK[i]);
+        pNa[i] += permAlpha * (chem.p_na_base - pNa[i]);
+        pCl[i] += permAlpha * (chem.p_cl_base - pCl[i]);
+
+        goldmanMv[i] = computeGoldmanPotentialMv(
+          pK[i], pNa[i], pCl[i], kIn[i], kOut[i], naIn[i], naOut[i], clIn[i], clOut[i]
+        );
+        theta[i] = computeHopfieldTheta(goldmanMv[i], g);
+      }
+    }
+
+    stepThetaSamples.push(theta.slice());
+    stepGlcSamples.push(glc.slice());
+    stepExtSamples.push(iExt.map(x => x / 20.0));
+  }
+
+  return {
+    totalSteps,
+    spikeTimes,
+    sumGoldman,
+    minGoldman,
+    maxGoldman,
+    sumTheta,
+    sumGlc,
+    sumExt,
+    metabolicWork,
+    finalNaIn: naIn,
+    finalKOut: kOut,
+    finalPK: pK,
+    finalPNa: pNa,
+    finalPCl: pCl,
+    finalTheta: theta,
+    finalGlc: glc,
+    stepThetaSamples,
+    stepGlcSamples,
+    stepExtSamples,
+  };
+}
+
+export function evaluateHopfieldLocally(
+  nodes: NodeData[],
+  edges: EdgeData[],
+  stimuli: Record<number, StimulusData>,
+  config: HopfieldConfig
+): HopfieldResult {
+  const t0 = performance.now();
+  const N = nodes.length;
+  if (N === 0) {
+    return {
+      type: 'HOPFIELD_HFY_RESULT',
+      wall_time_ms: 0,
+      num_bins_evaluated: 0,
+      current_hopfield_energy: 0,
+      current_hfy_energy: 0,
+      optimal_hfy_energy: 0,
+      energy_reduction_pct: 0,
+      node_ids: [],
+      hebbian_matrix: [],
+      coupling_matrix: [],
+      energy_trajectory_times_ms: [],
+      energy_trajectory_values: [],
+      attractors: [],
+      nutrient_stimulus_sweep: [],
+      node_stats: [],
+      edge_stats: [],
+      weights_updated: config.apply_optimized_weights,
+    };
+  }
+
+  const nodeIds = nodes.map(n => n.id);
+  const idToIdx = new Map<number, number>();
+  nodes.forEach((n, idx) => idToIdx.set(n.id, idx));
+
+  const evalDur = Math.max(15.0, config.eval_duration_ms);
+  const binW = Math.max(2.0, Math.min(evalDur, config.bin_window_ms));
+  const numBins = Math.max(1, Math.ceil(evalDur / binW));
+  const simDt = 0.05;
+
+  const traj = runBiophysicalTrajectory(nodes, edges, stimuli, idToIdx, evalDur, simDt);
+
+  const binPatterns: number[][] = Array.from({ length: numBins }, () => new Array<number>(N).fill(0));
+  const binThetas: number[][] = Array.from({ length: numBins }, () => new Array<number>(N).fill(0));
+  const binGlcs: number[][] = Array.from({ length: numBins }, () => new Array<number>(N).fill(1));
+  const binExts: number[][] = Array.from({ length: numBins }, () => new Array<number>(N).fill(0));
+
+  for (let b = 0; b < numBins; b++) {
+    const tStart = b * binW;
+    const tEnd = (b + 1) * binW;
+    for (let i = 0; i < N; i++) {
+      if (traj.spikeTimes[i].some(ts => ts >= tStart && ts < tEnd)) {
+        binPatterns[b][i] = 1;
+      }
+    }
+    const sStart = Math.min(traj.totalSteps - 1, Math.floor(tStart / simDt));
+    const sEnd = Math.min(traj.totalSteps, Math.max(sStart + 1, Math.floor(tEnd / simDt)));
+    const count = sEnd - sStart;
+    for (let s = sStart; s < sEnd; s++) {
+      for (let i = 0; i < N; i++) {
+        binThetas[b][i] += traj.stepThetaSamples[s][i];
+        binGlcs[b][i] += traj.stepGlcSamples[s][i];
+        binExts[b][i] += traj.stepExtSamples[s][i];
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      binThetas[b][i] /= count;
+      binGlcs[b][i] /= count;
+      binExts[b][i] /= count;
+    }
+  }
+
+  const hebbianMatrix = new Array<number>(N * N).fill(0);
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      let sum = 0;
+      for (let b = 0; b < numBins; b++) {
+        const si = binPatterns[b][i] ? 1.0 : -1.0;
+        const sj = binPatterns[b][j] ? 1.0 : -1.0;
+        sum += si * sj;
+      }
+      const wHebb = sum / numBins;
+      hebbianMatrix[i * N + j] = wHebb;
+      hebbianMatrix[j * N + i] = wHebb;
+    }
+  }
+
+  const wSym = buildSymmetrizedCoupling(nodes, edges, idToIdx);
+  const alpha = Math.max(0.0, Math.min(1.0, config.hebbian_blend));
+  const couplingMatrix = wSym.map((w, k) => (1.0 - alpha) * w + alpha * hebbianMatrix[k]);
+
+  const timesMs: number[] = [];
+  const energyValues: number[] = [];
+  let sumHop = 0;
+  let sumHfy = 0;
+  for (let b = 0; b < numBins; b++) {
+    timesMs.push((b + 0.5) * binW);
+    const eHop = computeHopfieldEnergy(N, binPatterns[b], couplingMatrix, binThetas[b], binExts[b]);
+    const eHfy = computeHFYEnergy(
+      N, binPatterns[b], couplingMatrix, binThetas[b], binGlcs[b], binExts[b], binPatterns, config.beta_inverse_temp
+    );
+    energyValues.push(eHfy);
+    sumHop += eHop;
+    sumHfy += eHfy;
+  }
+
+  const currentHopfieldEnergy = sumHop / numBins;
+  const currentHfyEnergy = sumHfy / numBins;
+
+  const durSec = evalDur / 1000.0;
+  const meanThetaVec = traj.sumTheta.map(s => s / traj.totalSteps);
+  const meanGlcVec = traj.sumGlc.map(s => s / traj.totalSteps);
+  const meanExtVec = traj.sumExt.map(s => s / traj.totalSteps);
+
+  const nodeStats: NodeGoldmanStats[] = nodes.map((n, i) => ({
+    node_id: n.id,
+    mean_goldman_mv: traj.sumGoldman[i] / traj.totalSteps,
+    min_goldman_mv: traj.minGoldman[i],
+    max_goldman_mv: traj.maxGoldman[i],
+    mean_theta: meanThetaVec[i],
+    na_in_mm: traj.finalNaIn[i],
+    k_out_mm: traj.finalKOut[i],
+    p_k: traj.finalPK[i],
+    p_na: traj.finalPNa[i],
+    p_cl: traj.finalPCl[i],
+    mean_firing_rate_hz: traj.spikeTimes[i].length / durSec,
+    mean_glucose: meanGlcVec[i],
+    metabolic_energy_used: traj.metabolicWork[i],
+  }));
+
+  // Basin of Attraction discovery
+  const numProbe = N <= 10 ? 1 << N : 256;
+  const basinCounts = new Map<string, number>();
+  const attractorMap = new Map<string, AttractorState>();
+
+  for (let sIdx = 0; sIdx < numProbe; sIdx++) {
+    const state = new Array<number>(N).fill(0);
+    if (N <= 10) {
+      for (let i = 0; i < N; i++) state[i] = (sIdx >> i) & 1;
+    } else if (sIdx < numBins) {
+      for (let i = 0; i < N; i++) state[i] = binPatterns[sIdx][i];
+    } else {
+      for (let i = 0; i < N; i++) state[i] = ((sIdx * 37 + i * 13) % 2);
+    }
+
+    for (let iter = 0; iter < 16; iter++) {
+      let changed = false;
+      for (let i = 0; i < N; i++) {
+        let field = meanExtVec[i] - meanThetaVec[i];
+        for (let j = 0; j < N; j++) {
+          if (i !== j && state[j]) field += couplingMatrix[i * N + j];
+        }
+        const nextS = field > 0.0 ? 1 : 0;
+        if (nextS !== state[i]) {
+          state[i] = nextS;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+
+    const key = state.join('');
+    basinCounts.set(key, (basinCounts.get(key) ?? 0) + 1);
+    if (!attractorMap.has(key)) {
+      let mask = 0;
+      for (let i = 0; i < Math.min(N, 32); i++) if (state[i]) mask |= 1 << i;
+      attractorMap.set(key, {
+        state_index: mask,
+        pattern: state.slice(),
+        hopfield_energy: computeHopfieldEnergy(N, state, couplingMatrix, meanThetaVec, meanExtVec),
+        hfy_energy: computeHFYEnergy(
+          N, state, couplingMatrix, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+        ),
+        basin_fraction: 0,
+        is_global_minimum: false,
+      });
+    }
+  }
+
+  const attractors = Array.from(attractorMap.entries())
+    .map(([key, attr]) => ({
+      ...attr,
+      basin_fraction: (basinCounts.get(key) ?? 0) / numProbe,
+    }))
+    .sort((a, b) => a.hfy_energy - b.hfy_energy)
+    .slice(0, 32);
+  if (attractors.length > 0) attractors[0].is_global_minimum = true;
+
+  const meanActive = new Array<number>(N).fill(0).map((_, i) => {
+    let c = 0;
+    for (let b = 0; b < numBins; b++) if (binPatterns[b][i]) c++;
+    return c / numBins;
+  });
+
+  const edgeStats: EdgeHebbianStats[] = edges.map((ed) => {
+    const i = idToIdx.get(ed.source);
+    const j = idToIdx.get(ed.target);
+    let hebb = 0;
+    let contrib = 0;
+    let recW = ed.weight;
+    if (i !== undefined && j !== undefined) {
+      hebb = hebbianMatrix[i * N + j];
+      contrib = -0.5 * couplingMatrix[i * N + j] * meanActive[i] * meanActive[j];
+      const polarity = nodes[i].type === 'Inhibitory' ? -1.0 : 1.0;
+      const alignedCorr = polarity * hebb;
+      const dstGlc = meanGlcVec[j];
+      const wTarget = Math.max(1.0, Math.min(35.0, ed.weight * (1.0 + 0.35 * alignedCorr) + 6.0 * alignedCorr * dstGlc));
+      recW = Math.max(1.0, Math.min(35.0, ed.weight + config.learning_rate * (wTarget - ed.weight)));
+    }
+    return {
+      edge_id: ed.id,
+      source_id: ed.source,
+      target_id: ed.target,
+      current_weight: ed.weight,
+      hebbian_correlation: hebb,
+      recommended_weight: Number(recW.toFixed(2)),
+      energy_contribution: contrib,
+    };
+  });
+
+  const optWeights = edgeStats.map(es => es.recommended_weight);
+  const wSymOpt = buildSymmetrizedCoupling(nodes, edges, idToIdx, optWeights);
+  const couplingOpt = wSymOpt.map((w, k) => (1.0 - alpha) * w + alpha * hebbianMatrix[k]);
+  let bestOptEnergy = attractors.length > 0 ? attractors[0].hfy_energy : currentHfyEnergy;
+  if (attractors.length > 0) {
+    const optState = attractors[0].pattern.slice();
+    const eOpt = computeHFYEnergy(
+      N, optState, couplingOpt, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+    );
+    bestOptEnergy = Math.min(bestOptEnergy, eOpt);
+  }
+  const optimalHfyEnergy = Math.min(currentHfyEnergy, bestOptEnergy);
+  const energyReductionPct = Math.max(
+    0.0,
+    ((currentHfyEnergy - optimalHfyEnergy) / Math.max(1.0, Math.abs(currentHfyEnergy))) * 100.0
+  );
+
+  // 2D Nutrient Saturation x Electrical Stimulation Sweep
+  const nutrientLevels = [0.10, 0.25, 0.40, 0.55, 0.70, 0.85, 1.00];
+  const stimLevels = [0.0, 10.0, 20.0, 30.0, 40.0, 50.0];
+  const sweep: EnergySweepPoint[] = [];
+
+  for (const glcSat of nutrientLevels) {
+    for (const stimPa of stimLevels) {
+      const sw = runBiophysicalTrajectory(nodes, edges, stimuli, idToIdx, 40.0, 0.05, glcSat, stimPa);
+      const firedAny = sw.spikeTimes.map(ts => (ts.length > 0 ? 1 : 0));
+      const totalSwSpikes = sw.spikeTimes.reduce((acc, ts) => acc + ts.length, 0);
+      const swExtVec = new Array<number>(N).fill(0);
+      let hasActive = false;
+      for (const st of Object.values(stimuli)) {
+        const idx = idToIdx.get(st.target_neuron_id);
+        if (idx !== undefined && st.active && st.waveform !== 'None') {
+          swExtVec[idx] = stimPa / 20.0;
+          hasActive = true;
+        }
+      }
+      if (!hasActive && N > 0) swExtVec[0] = stimPa / 20.0;
+
+      const meanHfy = computeHFYEnergy(
+        N, firedAny, couplingMatrix, sw.finalTheta, sw.finalGlc, swExtVec, binPatterns, config.beta_inverse_temp
+      );
+      const denom = Math.max(1, sw.totalSteps * N);
+      sweep.push({
+        nutrient_saturation: glcSat,
+        stimulus_amplitude_pa: stimPa,
+        mean_hfy_energy: meanHfy,
+        metabolic_cost: sw.metabolicWork.reduce((a, b) => a + b, 0),
+        mean_theta: sw.sumTheta.reduce((a, b) => a + b, 0) / denom,
+        mean_goldman_mv: sw.sumGoldman.reduce((a, b) => a + b, 0) / denom,
+        firing_rate_hz: totalSwSpikes / (N * 0.04),
+      });
+    }
+  }
+
+  return {
+    type: 'HOPFIELD_HFY_RESULT',
+    wall_time_ms: performance.now() - t0,
+    num_bins_evaluated: numBins,
+    current_hopfield_energy: currentHopfieldEnergy,
+    current_hfy_energy: currentHfyEnergy,
+    optimal_hfy_energy: optimalHfyEnergy,
+    energy_reduction_pct: energyReductionPct,
+    node_ids: nodeIds,
+    hebbian_matrix: hebbianMatrix,
+    coupling_matrix: couplingMatrix,
+    energy_trajectory_times_ms: timesMs,
+    energy_trajectory_values: energyValues,
+    attractors,
+    nutrient_stimulus_sweep: sweep,
+    node_stats: nodeStats,
+    edge_stats: edgeStats,
+    weights_updated: config.apply_optimized_weights,
+  };
+}

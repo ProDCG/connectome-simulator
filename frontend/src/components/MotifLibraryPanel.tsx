@@ -191,16 +191,16 @@ export const MotifLibraryPanel: React.FC = () => {
 
               <p className="text-[11px] text-slate-400 leading-relaxed">{motif.description}</p>
 
-              {/* Markov WANN Reliability Badge */}
-              {motif.markov_summary && (
+              {/* HFY Energy Summary Badge */}
+              {motif.hfy_summary && (
                 <div className="flex items-center justify-between pt-1.5 border-t border-[#161b22] font-mono text-[10px]">
                   <span className="text-slate-400 flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-emerald-400" />
-                    Mean Markov Transition:
+                    Mean HFY Energy:
                   </span>
                   <span className="text-emerald-400 font-bold">
-                    P = {(motif.markov_summary.mean_edge_prob * 100).toFixed(0)}% (Rel:{' '}
-                    {(motif.markov_summary.reliability_score * 100).toFixed(0)}%)
+                    E = {motif.hfy_summary.mean_hfy_energy.toFixed(2)} (Eff:{' '}
+                    {(motif.hfy_summary.energy_efficiency * 100).toFixed(0)}%)
                   </span>
                 </div>
               )}

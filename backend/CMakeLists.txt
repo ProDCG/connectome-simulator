@@ -52,7 +52,7 @@ add_library(neuro_core STATIC
     src/engine.cpp
     src/session.cpp
     src/schema.cpp
-    src/monte_carlo.cpp
+    src/hopfield_hfy.cpp
 )
 
 target_include_directories(neuro_core PUBLIC
