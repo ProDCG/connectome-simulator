@@ -4,36 +4,36 @@
 <path d="M 145 270 Q 205 165 350 120" fill="none" stroke="#2563EB" stroke-width="3"/>
 <g transform="translate(287.8,143.9) rotate(-25.1)"><polygon points="9,0 -8,-7 -5,0 -8,7" fill="#2563EB"/></g>
 <rect x="81.0" y="136.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
-<text x="165.0" y="151.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">1→2  w=30pA  τ=0.65ms</text>
+<text x="165.0" y="151.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">1→2  w=34pA  τ=0.65ms</text>
 <path d="M 350 120 Q 495 165 555 270" fill="none" stroke="#059669" stroke-width="3"/>
 <g transform="translate(522.9,224.9) rotate(48.9)"><polygon points="9,0 -8,-7 -5,0 -8,7" fill="#059669"/></g>
 <rect x="451.0" y="136.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
-<text x="535.0" y="151.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">2→4  w=30pA  τ=0.65ms</text>
-<path d="M 350 120 Q 305 270 350 425" fill="none" stroke="#059669" stroke-width="3"/>
-<g transform="translate(334.1,354.0) rotate(81.0)"><polygon points="9,0 -8,-7 -5,0 -8,7" fill="#059669"/></g>
-<rect x="266.0" y="202.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
-<text x="350.0" y="217.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">2→3  w=28pA  τ=0.75ms</text>
+<text x="535.0" y="151.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">2→4  w=32pA  τ=0.65ms</text>
+<path d="M 350 120 Q 305 270 350 425" fill="none" stroke="#2563EB" stroke-width="3"/>
+<g transform="translate(334.1,354.0) rotate(81.0)"><polygon points="9,0 -8,-7 -5,0 -8,7" fill="#2563EB"/></g>
+<rect x="266.0" y="202.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="350.0" y="217.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">2→3  w=15pA  τ=0.75ms</text>
 <path d="M 350 425 Q 495 375 555 270" fill="none" stroke="#E11D48" stroke-width="3"/>
 <g transform="translate(522.9,315.4) rotate(-49.3)"><rect x="-2" y="-11" width="4.5" height="22" rx="1" fill="#E11D48"/></g>
 <rect x="451.0" y="380.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.2"/>
-<text x="535.0" y="395.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">3⊣4  w=22pA  τ=1.40ms</text>
+<text x="535.0" y="395.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">3⊣4  w=24pA  τ=1.40ms</text>
 <path d="M 145 270 Q 350 315 555 270" fill="none" stroke="#2563EB" stroke-width="3"/>
 <g transform="translate(460.7,285.9) rotate(-6.8)"><polygon points="9,0 -8,-7 -5,0 -8,7" fill="#2563EB"/></g>
 <rect x="266.0" y="324.0" width="168" height="22" rx="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
-<text x="350.0" y="339.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">1→4  w=22pA  τ=1.15ms</text>
+<text x="350.0" y="339.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10" font-weight="600" fill="#0F172A">1→4  w=28pA  τ=1.15ms</text>
 <line x1="145" y1="344" x2="145" y2="308" stroke="#D97706" stroke-width="3"/>
 <polygon points="145,303 139,315 151,315" fill="#D97706"/>
-<text x="145" y="360" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#D97706">I_ext: 28 pA, 45 Hz</text>
+<text x="145" y="360" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#D97706">I_ext: 32 pA, 50 Hz</text>
 <circle cx="145" cy="270" r="30" fill="#2563EB"/>
 <text x="145" y="269" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">#1 Exc</text>
-<text x="145" y="284" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">12 spk</text>
+<text x="145" y="284" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">14 spk</text>
 <circle cx="350" cy="120" r="30" fill="#2563EB"/>
 <text x="350" y="119" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">#2 Exc</text>
-<text x="350" y="134" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">6 spk</text>
+<text x="350" y="134" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">11 spk</text>
 <circle cx="350" cy="425" r="30" fill="#E11D48"/>
 <text x="350" y="424" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">#3 Inh</text>
-<text x="350" y="439" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">5 spk</text>
+<text x="350" y="439" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">6 spk</text>
 <circle cx="555" cy="270" r="30" fill="#0D9488"/>
 <text x="555" y="269" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">#4 Exc</text>
-<text x="555" y="284" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">6 spk</text>
+<text x="555" y="284" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#E2E8F0">14 spk</text>
 </svg>

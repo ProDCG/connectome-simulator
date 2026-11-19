@@ -1,34 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">
-<rect width="720" height="480" fill="#FFFFFF"/>
-<text x="360.0" y="30" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Mean HFY Energy Across Hebbian Optimization Epochs</text>
-<line x1="82" y1="424.0" x2="690" y2="424.0" stroke="#E2E8F0" stroke-width="1"/>
-<line x1="78" y1="424.0" x2="82" y2="424.0" stroke="#334155" stroke-width="1.2"/>
-<text x="74" y="428.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.0</text>
-<line x1="82" y1="339.9" x2="690" y2="339.9" stroke="#E2E8F0" stroke-width="1"/>
-<line x1="78" y1="339.9" x2="82" y2="339.9" stroke="#334155" stroke-width="1.2"/>
-<text x="74" y="343.9" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.3</text>
-<line x1="82" y1="255.8" x2="690" y2="255.8" stroke="#E2E8F0" stroke-width="1"/>
-<line x1="78" y1="255.8" x2="82" y2="255.8" stroke="#334155" stroke-width="1.2"/>
-<text x="74" y="259.8" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.6</text>
-<line x1="82" y1="171.7" x2="690" y2="171.7" stroke="#E2E8F0" stroke-width="1"/>
-<line x1="78" y1="171.7" x2="82" y2="171.7" stroke="#334155" stroke-width="1.2"/>
-<text x="74" y="175.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.9</text>
-<line x1="82" y1="87.7" x2="690" y2="87.7" stroke="#E2E8F0" stroke-width="1"/>
-<line x1="78" y1="87.7" x2="82" y2="87.7" stroke="#334155" stroke-width="1.2"/>
-<text x="74" y="91.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">1.2</text>
-<rect x="82" y="54" width="608" height="370" fill="none" stroke="#334155" stroke-width="1.4"/>
-<text x="386.0" y="464" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Optimization Epoch</text>
-<text x="22" y="239.0" transform="rotate(-90 22 239.0)" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Mean HFY Energy E_HFY</text>
-<rect x="134.8" y="110.4" width="86" height="313.6" rx="4" fill="rgb(100,116,139)"/>
-<text x="177.8" y="103.4" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="12" font-weight="700" fill="#0F172A">1.1187</text>
-<text x="177.8" y="444" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="12" fill="#0F172A">Epoch 0</text>
-<rect x="273.6" y="149.3" width="86" height="274.7" rx="4" fill="rgb(71,127,138)"/>
-<text x="316.6" y="142.3" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="12" font-weight="700" fill="#0F172A">0.9801</text>
-<text x="316.6" y="444" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="12" fill="#0F172A">Epoch 1</text>
-<rect x="412.4" y="185.5" width="86" height="238.5" rx="4" fill="rgb(42,137,137)"/>
-<text x="455.4" y="178.5" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="12" font-weight="700" fill="#0F172A">0.8508</text>
-<text x="455.4" y="444" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="12" fill="#0F172A">Epoch 2</text>
-<rect x="551.2" y="204.7" width="86" height="219.3" rx="4" fill="rgb(13,148,136)"/>
-<text x="594.2" y="197.7" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="12" font-weight="700" fill="#0F172A">0.7825</text>
-<text x="594.2" y="444" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="12" fill="#0F172A">Epoch 3</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 480" width="740" height="480">
+<rect width="740" height="480" fill="#FFFFFF"/>
+<text x="370.0" y="30" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="16" font-weight="700" fill="#0F172A">3-Neuron Mean &amp; Optimal HFY Energy Across Epochs</text>
+<line x1="84" y1="321.5" x2="708" y2="321.5" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="80" y1="321.5" x2="84" y2="321.5" stroke="#334155" stroke-width="1.2"/>
+<text x="76" y="325.5" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">-0.50</text>
+<line x1="84" y1="197.4" x2="708" y2="197.4" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="80" y1="197.4" x2="84" y2="197.4" stroke="#334155" stroke-width="1.2"/>
+<text x="76" y="201.4" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.00</text>
+<line x1="84" y1="197.4" x2="708" y2="197.4" stroke="#64748B" stroke-width="1.2" stroke-dasharray="3 3"/>
+<line x1="143.0" y1="62" x2="143.0" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="143.0" y1="418" x2="143.0" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="143.0" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">Epoch 0</text>
+<line x1="311.7" y1="62" x2="311.7" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="311.7" y1="418" x2="311.7" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="311.7" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">Epoch 1</text>
+<line x1="480.3" y1="62" x2="480.3" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="480.3" y1="418" x2="480.3" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="480.3" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">Epoch 2</text>
+<line x1="649.0" y1="62" x2="649.0" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="649.0" y1="418" x2="649.0" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="649.0" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">Epoch 3</text>
+<rect x="84" y="62" width="624" height="356" fill="none" stroke="#334155" stroke-width="1.4"/>
+<text x="396.0" y="458" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Hebbian Optimization Epoch</text>
+<text x="22" y="240.0" transform="rotate(-90 22 240.0)" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">HFY Energy E_HFY</text>
+<path d="M 143.03 121.54 L 311.68 130.67 L 480.32 179.31 L 648.97 181.06" fill="none" stroke="#2563EB" stroke-width="3.0"/>
+<path d="M 143.03 332.50 L 311.68 335.26 L 480.32 360.89 L 648.97 363.42" fill="none" stroke="#059669" stroke-width="3.0" stroke-dasharray="6 3"/>
+<circle cx="143.0" cy="121.5" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="143.0" y="110.5" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#2563EB">+0.3058</text>
+<circle cx="143.0" cy="332.5" r="6" fill="#059669" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="143.0" y="351.5" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#059669">-0.5445</text>
+<circle cx="311.7" cy="130.7" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="311.7" y="119.7" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#2563EB">+0.2690</text>
+<circle cx="311.7" cy="335.3" r="6" fill="#059669" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="311.7" y="354.3" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#059669">-0.5556</text>
+<circle cx="480.3" cy="179.3" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="480.3" y="168.3" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#2563EB">+0.0730</text>
+<circle cx="480.3" cy="360.9" r="6" fill="#059669" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="480.3" y="379.9" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#059669">-0.6589</text>
+<circle cx="649.0" cy="181.1" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="649.0" y="170.1" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#2563EB">+0.0659</text>
+<circle cx="649.0" cy="363.4" r="6" fill="#059669" stroke="#FFFFFF" stroke-width="1.4"/>
+<text x="649.0" y="382.4" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#059669">-0.6691</text>
+<line x1="108" y1="46" x2="136" y2="46" stroke="#2563EB" stroke-width="3.0"/>
+<text x="142" y="50" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="11.5" font-weight="700" fill="#2563EB">Mean Bin Energy (E_curr)</text>
+<line x1="344" y1="46" x2="372" y2="46" stroke="#059669" stroke-width="3.0" stroke-dasharray="6 3"/>
+<text x="378" y="50" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="11.5" font-weight="700" fill="#059669">Global Minimum Attractor (E*)</text>
 </svg>

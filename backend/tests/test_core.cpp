@@ -270,6 +270,9 @@ void test_hopfield_hfy_energy_and_hebbian_weights() {
     assert(found_global_min);
     assert(!res.energy_trajectory_values.empty());
     assert(res.energy_trajectory_values.back() <= res.energy_trajectory_values.front() + 1e-4f);
+    for (float traj_v : res.energy_trajectory_values) {
+        assert(traj_v >= res.optimal_hfy_energy - 1e-3f);
+    }
 
     // Co-firing excitatory pair should yield positive Hebbian correlation w_12 > 0
     assert(res.edge_stats[0].hebbian_correlation > 0.0f);
@@ -324,7 +327,9 @@ void test_nutrient_and_stimulation_energy_relationship() {
 
     // Verify electrical stimulation increases firing rate when nutrients are ample
     const auto* high_nutr_high_stim = &res.nutrient_stimulus_sweep[6 * 6 + 4]; // glc = 1.00, stim = 40 pA
+    const auto* low_nutr_high_stim = &res.nutrient_stimulus_sweep[0 * 6 + 4];  // glc = 0.10, stim = 40 pA
     assert(high_nutr_high_stim->firing_rate_hz > high_nutr_pt->firing_rate_hz);
+    assert(high_nutr_high_stim->mean_hfy_energy < low_nutr_high_stim->mean_hfy_energy);
 
     // Verify apply_optimized_weights mutated session edges via command queue
     auto updated_edges = session.get_edges();

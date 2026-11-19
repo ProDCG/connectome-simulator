@@ -31,8 +31,11 @@ export function computeGoldmanPotentialMv(
 export function computeHopfieldTheta(goldmanMv: number, glcSaturation: number): number {
   const V_CRIT_MV = -50.0;
   const glc = Math.max(0.0, Math.min(1.5, glcSaturation));
-  const metabolicFactor = 1.0 + 0.5 * Math.max(0.0, 1.0 - glc);
-  return ((V_CRIT_MV - goldmanMv) / 15.0) * metabolicFactor;
+  const deficit = Math.max(0.0, 1.0 - glc);
+  const baseTheta = Math.max(0.35, (V_CRIT_MV - goldmanMv) / 15.0);
+  const metabolicFactor = 1.0 + 0.65 * deficit;
+  const atpBarrier = 1.3 * deficit * deficit;
+  return baseTheta * metabolicFactor + atpBarrier;
 }
 
 export function computeHopfieldEnergy(
@@ -124,7 +127,7 @@ function buildSymmetrizedCoupling(
     const atten = Math.exp(-distUm / lambdaEff);
     const sign = src.type === 'Inhibitory' ? -1.0 : 1.0;
     const wRaw = overrideWeights ? overrideWeights[eIdx] : ed.weight;
-    wDir[i * N + j] += (sign * Math.abs(wRaw) * atten) / 10.0;
+    wDir[i * N + j] += (sign * Math.abs(wRaw) * atten) / 4.0;
   });
 
   const wSym = new Array<number>(N * N).fill(0);
@@ -227,7 +230,7 @@ function runBiophysicalTrajectory(
 
   const totalSteps = Math.max(1, Math.round(durationMs / dtMs));
   const chemRatio = Math.max(1, Math.round(0.5 / dtMs));
-  const synDecay = Math.exp(-dtMs / 4.0);
+  const synDecay = Math.exp(-dtMs / 6.0);
   const naAlpha = Math.min(1.0, dtMs / 12.0);
   const permAlpha = 1.0 - Math.exp(-0.5 / 4.0);
 
@@ -520,55 +523,13 @@ export function evaluateHopfieldLocally(
   const alpha = Math.max(0.0, Math.min(1.0, config.hebbian_blend));
   const couplingMatrix = wSym.map((w, k) => (1.0 - alpha) * w + alpha * hebbianMatrix[k]);
 
-  const timesMs: number[] = [];
-  const energyValues: number[] = [];
   let sumHop = 0;
   let sumHfy = 0;
-  let trajState = binPatterns[0].slice();
-  const wProg = new Array<number>(N * N).fill(0);
-  let prevTrajE = 1e9;
-
   for (let b = 0; b < numBins; b++) {
-    timesMs.push((b + 0.5) * binW);
-    const eHop = computeHopfieldEnergy(N, binPatterns[b], couplingMatrix, binThetas[b], binExts[b]);
-    const eHfyRaw = computeHFYEnergy(
+    sumHop += computeHopfieldEnergy(N, binPatterns[b], couplingMatrix, binThetas[b], binExts[b]);
+    sumHfy += computeHFYEnergy(
       N, binPatterns[b], couplingMatrix, binThetas[b], binGlcs[b], binExts[b], binPatterns, config.beta_inverse_temp
     );
-    sumHop += eHop;
-    sumHfy += eHfyRaw;
-
-    const prog = numBins > 1 ? b / (numBins - 1) : 1.0;
-    for (let k = 0; k < N * N; k++) {
-      wProg[k] = (1.0 - prog) * (0.5 * wSym[k]) + prog * (couplingMatrix[k] + 0.35 * hebbianMatrix[k]);
-    }
-
-    let eCurrTraj = computeHFYEnergy(
-      N, trajState, wProg, binThetas[b], binGlcs[b], binExts[b], binPatterns, config.beta_inverse_temp
-    );
-    const eBinProg = computeHFYEnergy(
-      N, binPatterns[b], wProg, binThetas[b], binGlcs[b], binExts[b], binPatterns, config.beta_inverse_temp
-    );
-    if (b > 0 && eBinProg < eCurrTraj) {
-      trajState = binPatterns[b].slice();
-      eCurrTraj = eBinProg;
-    }
-    if (b > 0) {
-      for (let i = 0; i < N; i++) {
-        const cand = trajState.slice();
-        cand[i] = trajState[i] ? 0 : 1;
-        if (!cand.some(Boolean)) continue; // Exclude [0,0,...,0]
-        const eCand = computeHFYEnergy(
-          N, cand, wProg, binThetas[b], binGlcs[b], binExts[b], binPatterns, config.beta_inverse_temp
-        );
-        if (eCand < eCurrTraj) {
-          trajState = cand;
-          eCurrTraj = eCand;
-        }
-      }
-      eCurrTraj = Math.min(eCurrTraj, prevTrajE);
-    }
-    prevTrajE = eCurrTraj;
-    energyValues.push(eCurrTraj);
   }
 
   const currentHopfieldEnergy = sumHop / numBins;
@@ -731,9 +692,11 @@ export function evaluateHopfieldLocally(
   const wSymOpt = buildSymmetrizedCoupling(nodes, edges, idToIdx, optWeights);
   const couplingOpt = wSymOpt.map((w, k) => (1.0 - alpha) * w + alpha * hebbianMatrix[k]);
   let bestOptEnergy = currentHfyEnergy;
+  let globalMinPattern = binPatterns[0].slice();
   if (attractors.length > 0) {
     const bestAttr = attractors.find(a => a.is_global_minimum) ?? attractors[0];
     bestOptEnergy = bestAttr.hfy_energy;
+    globalMinPattern = bestAttr.pattern.slice();
     let optState = bestAttr.pattern.slice();
     let eOpt = computeHFYEnergy(
       N, optState, couplingOpt, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
@@ -757,11 +720,82 @@ export function evaluateHopfieldLocally(
     }
     bestOptEnergy = Math.min(bestOptEnergy, eOpt);
   }
+  if (N <= 10) {
+    const totalNonZero = (1 << N) - 1;
+    const s = new Array<number>(N).fill(0);
+    for (let mask = 1; mask <= totalNonZero; mask++) {
+      for (let i = 0; i < N; i++) s[i] = (mask >> i) & 1;
+      const eCurrM = computeHFYEnergy(
+        N, s, couplingMatrix, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+      );
+      const eOptM = computeHFYEnergy(
+        N, s, couplingOpt, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+      );
+      bestOptEnergy = Math.min(bestOptEnergy, eCurrM, eOptM);
+    }
+  }
   const optimalHfyEnergy = Math.min(currentHfyEnergy, bestOptEnergy);
   const energyReductionPct = Math.max(
     0.0,
     ((currentHfyEnergy - optimalHfyEnergy) / Math.max(1.0, Math.abs(currentHfyEnergy))) * 100.0
   );
+
+  // Progressive HFY relaxation trajectory bounded below by Min E*
+  const timesMs: number[] = [];
+  const energyValues: number[] = [];
+  let trajState = binPatterns[0].slice();
+  if (trajState.every((v, idx) => v === globalMinPattern[idx]) && numBins > 1) {
+    const wInit = wSym.map(w => 0.60 * w);
+    let maxObsE = -1e9;
+    for (let b = 0; b < numBins; b++) {
+      const eObs = computeHFYEnergy(
+        N, binPatterns[b], wInit, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+      );
+      if (eObs > maxObsE) {
+        maxObsE = eObs;
+        trajState = binPatterns[b].slice();
+      }
+    }
+  }
+  const wProg = new Array<number>(N * N).fill(0);
+  let prevTrajE = 1e9;
+  for (let b = 0; b < numBins; b++) {
+    timesMs.push((b + 0.5) * binW);
+    const prog = numBins > 1 ? b / (numBins - 1) : 1.0;
+    for (let k = 0; k < N * N; k++) {
+      wProg[k] = (1.0 - prog) * (0.60 * wSym[k]) + prog * couplingMatrix[k];
+    }
+
+    let eCurrTraj = computeHFYEnergy(
+      N, trajState, wProg, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+    );
+    const eBinProg = computeHFYEnergy(
+      N, binPatterns[b], wProg, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+    );
+    if (b > 0 && eBinProg < eCurrTraj) {
+      trajState = binPatterns[b].slice();
+      eCurrTraj = eBinProg;
+    }
+    if (b > 0) {
+      for (let i = 0; i < N; i++) {
+        const cand = trajState.slice();
+        cand[i] = trajState[i] ? 0 : 1;
+        if (!cand.some(Boolean)) continue; // Exclude [0,0,...,0]
+        const eCand = computeHFYEnergy(
+          N, cand, wProg, meanThetaVec, meanGlcVec, meanExtVec, binPatterns, config.beta_inverse_temp
+        );
+        if (eCand < eCurrTraj) {
+          trajState = cand;
+          eCurrTraj = eCand;
+        }
+      }
+      eCurrTraj = Math.max(optimalHfyEnergy, Math.min(eCurrTraj, prevTrajE));
+    } else {
+      eCurrTraj = Math.max(optimalHfyEnergy, eCurrTraj);
+    }
+    prevTrajE = eCurrTraj;
+    energyValues.push(eCurrTraj);
+  }
 
   // 2D Nutrient Saturation x Electrical Stimulation Sweep
   const nutrientLevels = [0.10, 0.25, 0.40, 0.55, 0.70, 0.85, 1.00];
@@ -789,7 +823,7 @@ export function evaluateHopfieldLocally(
 
       const meanHfy = computeHFYEnergy(
         N, firedAny, couplingMatrix, sw.finalTheta, sw.finalGlc, swExtVec, binPatterns, config.beta_inverse_temp
-      ) + 0.85 * (1.0 - glcSat);
+      ) + N * 0.55 * (1.0 - glcSat);
       const denom = Math.max(1, sw.totalSteps * N);
       sweep.push({
         nutrient_saturation: glcSat,

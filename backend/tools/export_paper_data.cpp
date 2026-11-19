@@ -253,20 +253,20 @@ int main(int argc, char* argv[]) {
         session.push_command(neuro::CmdPlaceNeuron{{3, neuro::NeuronType::Inhibitory, {}, {}, {0.0f, 0.0f, 22.0f}}});
         session.push_command(neuro::CmdPlaceNeuron{{4, neuro::NeuronType::Excitatory, {}, {}, {42.0f, 0.0f, 0.0f}}});
 
-        session.push_command(neuro::CmdConnectEdge{{1, 1, 2, 30.0f, 0.70f, 0.0f, 0.65f}});
-        session.push_command(neuro::CmdConnectEdge{{2, 2, 4, 30.0f, 0.70f, 0.0f, 0.65f}});
-        session.push_command(neuro::CmdConnectEdge{{3, 2, 3, 28.0f, 0.65f, 0.0f, 0.75f}});
-        session.push_command(neuro::CmdConnectEdge{{4, 3, 4, 22.0f, 0.60f, 0.0f, 1.40f}});
-        session.push_command(neuro::CmdConnectEdge{{5, 1, 4, 22.0f, 0.60f, 0.0f, 1.15f}});
+        session.push_command(neuro::CmdConnectEdge{{1, 1, 2, 34.0f, 0.90f, 0.0f, 0.65f}});
+        session.push_command(neuro::CmdConnectEdge{{2, 2, 4, 32.0f, 0.85f, 0.0f, 0.65f}});
+        session.push_command(neuro::CmdConnectEdge{{3, 2, 3, 15.0f, 0.65f, 0.0f, 0.75f}});
+        session.push_command(neuro::CmdConnectEdge{{4, 3, 4, 24.0f, 0.60f, 0.0f, 1.40f}});
+        session.push_command(neuro::CmdConnectEdge{{5, 1, 4, 28.0f, 0.80f, 0.0f, 1.15f}});
 
-        session.push_command(neuro::CmdSetStimulus{1, neuro::StimulusWaveform::PulseTrain, 28.0f, 45.0f, 0.55f, 0.0f, true});
+        session.push_command(neuro::CmdSetStimulus{1, neuro::StimulusWaveform::PulseTrain, 32.0f, 50.0f, 0.65f, 0.0f, true});
         session.push_command(neuro::CmdSetOutputRule{4, neuro::OutputDecodeMode::SpikeCount, 50.0f, 2.0f});
 
-        json traces = record_session_traces(session, 150.0f, 0.25f);
+        json traces = record_session_traces(session, 160.0f, 0.25f);
 
         neuro::HopfieldConfig cfg;
-        cfg.eval_duration_ms = 120.0f;
-        cfg.bin_window_ms = 15.0f;
+        cfg.eval_duration_ms = 160.0f;
+        cfg.bin_window_ms = 20.0f;
         cfg.beta_inverse_temp = 2.0f;
         cfg.hebbian_blend = 0.50f;
         cfg.learning_rate = 0.30f;
@@ -296,18 +296,18 @@ int main(int argc, char* argv[]) {
         session.push_command(neuro::CmdPlaceNeuron{{2, neuro::NeuronType::Inhibitory, {}, {}, {0.0f, 0.0f, 20.0f}}});
         session.push_command(neuro::CmdPlaceNeuron{{3, neuro::NeuronType::Excitatory, {}, {}, {32.0f, 0.0f, -14.0f}}});
 
-        session.push_command(neuro::CmdConnectEdge{{1, 1, 2, 22.0f, 0.65f, 0.0f, 0.65f}});
+        session.push_command(neuro::CmdConnectEdge{{1, 1, 2, 12.0f, 0.65f, 0.0f, 0.65f}});
         session.push_command(neuro::CmdConnectEdge{{2, 2, 3, 24.0f, 0.70f, 0.0f, 0.60f}});
-        session.push_command(neuro::CmdConnectEdge{{3, 1, 3, 26.0f, 0.55f, 0.0f, 1.15f}});
+        session.push_command(neuro::CmdConnectEdge{{3, 1, 3, 34.0f, 1.10f, 0.0f, 0.55f}});
 
-        session.push_command(neuro::CmdSetStimulus{1, neuro::StimulusWaveform::PulseTrain, 26.0f, 40.0f, 0.55f, 0.0f, true});
+        session.push_command(neuro::CmdSetStimulus{1, neuro::StimulusWaveform::PulseTrain, 32.0f, 50.0f, 0.65f, 0.0f, true});
         session.push_command(neuro::CmdSetOutputRule{3, neuro::OutputDecodeMode::SpikeCount, 50.0f, 2.0f});
 
-        json traces = record_session_traces(session, 120.0f, 0.25f);
+        json traces = record_session_traces(session, 160.0f, 0.25f);
 
         neuro::HopfieldConfig cfg;
-        cfg.eval_duration_ms = 120.0f;
-        cfg.bin_window_ms = 15.0f;
+        cfg.eval_duration_ms = 160.0f;
+        cfg.bin_window_ms = 20.0f;
         cfg.beta_inverse_temp = 2.0f;
         cfg.hebbian_blend = 0.50f;
         cfg.learning_rate = 0.30f;
@@ -329,12 +329,66 @@ int main(int argc, char* argv[]) {
     }
 
     // ------------------------------------------------------------------
+    // Exp 3: Real C++20 Energy Relaxation Regimes (Nutrient x Stimulus)
+    // ------------------------------------------------------------------
+    {
+        struct RegimeSpec {
+            std::string label;
+            float glc_max;
+            float stim_pa;
+        };
+        std::vector<RegimeSpec> specs = {
+            {"100% Glc, 50 pA", 1.00f, 50.0f},
+            {"100% Glc, 30 pA", 1.00f, 30.0f},
+            {"55% Glc, 20 pA",  0.55f, 20.0f},
+            {"25% Glc, 20 pA",  0.25f, 20.0f},
+        };
+        json regimes_json = json::array();
+        for (const auto& sp : specs) {
+            neuro::Session reg_sess(0.01f, 0.5f);
+            neuro::LocalChemParams ch;
+            ch.glc_max = sp.glc_max;
+            reg_sess.push_command(neuro::CmdPlaceNeuron{{1, neuro::NeuronType::Excitatory, {}, ch, {-42.0f, 0.0f, 0.0f}}});
+            reg_sess.push_command(neuro::CmdPlaceNeuron{{2, neuro::NeuronType::Excitatory, {}, ch, {0.0f, 0.0f, -22.0f}}});
+            reg_sess.push_command(neuro::CmdPlaceNeuron{{3, neuro::NeuronType::Inhibitory, {}, ch, {0.0f, 0.0f, 22.0f}}});
+            reg_sess.push_command(neuro::CmdPlaceNeuron{{4, neuro::NeuronType::Excitatory, {}, ch, {42.0f, 0.0f, 0.0f}}});
+
+            reg_sess.push_command(neuro::CmdConnectEdge{{1, 1, 2, 34.0f, 0.90f, 0.0f, 0.65f}});
+            reg_sess.push_command(neuro::CmdConnectEdge{{2, 2, 4, 32.0f, 0.85f, 0.0f, 0.65f}});
+            reg_sess.push_command(neuro::CmdConnectEdge{{3, 2, 3, 15.0f, 0.65f, 0.0f, 0.75f}});
+            reg_sess.push_command(neuro::CmdConnectEdge{{4, 3, 4, 24.0f, 0.60f, 0.0f, 1.40f}});
+            reg_sess.push_command(neuro::CmdConnectEdge{{5, 1, 4, 28.0f, 0.80f, 0.0f, 1.15f}});
+
+            reg_sess.push_command(neuro::CmdSetStimulus{1, neuro::StimulusWaveform::DCCurrent, sp.stim_pa, 50.0f, 0.65f, 0.0f, true});
+            neuro::HopfieldConfig cfg;
+            cfg.eval_duration_ms = 160.0f;
+            cfg.bin_window_ms = 20.0f;
+            cfg.beta_inverse_temp = 2.0f;
+            cfg.hebbian_blend = 0.50f;
+            cfg.learning_rate = 0.30f;
+            cfg.apply_optimized_weights = false;
+
+            auto res = reg_sess.run_hopfield_analysis(cfg);
+            regimes_json.push_back({
+                {"label", sp.label},
+                {"glc_max", sp.glc_max},
+                {"stim_pa", sp.stim_pa},
+                {"energy_trajectory_times_ms", res.energy_trajectory_times_ms},
+                {"energy_trajectory_values", res.energy_trajectory_values},
+                {"current_hfy_energy", res.current_hfy_energy},
+                {"optimal_hfy_energy", res.optimal_hfy_energy}
+            });
+        }
+        root["exp3_regimes"] = regimes_json;
+    }
+
+    // ------------------------------------------------------------------
     // Exp 4: Well-Fed vs. Starved Neuron Bioenergetics
     // ------------------------------------------------------------------
     {
         root["exp4_metabolic"] = {
             {"well_fed", run_isolated_metabolic_trace(1.00f, 150.0f)},
-            {"starved", run_isolated_metabolic_trace(0.30f, 150.0f)}
+            {"starved", run_isolated_metabolic_trace(0.20f, 150.0f)}
         };
     }
 

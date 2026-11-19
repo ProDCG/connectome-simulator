@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate 17 clean, standalone, clutter-free raw graphs (SVG + 1800px PNG)
-directly from verified simulation data (sim_data.json).
+directly from verified C++20 simulation data (sim_data.json).
 """
 
 import json
@@ -86,13 +86,44 @@ def lerp_color(c1, c2, t):
     return f"rgb({r},{g},{b})"
 
 
-def draw_axes_box(parts, x0, y0, x1, y1, xlabel="", ylabel="", xticks=None, yticks=None, xmin=0, xmax=1, ymin=0, ymax=1, yfmt=str, xfmt=str):
+def nice_ticks(vmin: float, vmax: float, target: int = 5):
+    span = max(1e-6, vmax - vmin)
+    raw_step = span / max(2, target)
+    mag = 10.0 ** math.floor(math.log10(raw_step))
+    norm = raw_step / mag
+    if norm <= 1.2:
+        step = 1.0 * mag
+    elif norm <= 2.2:
+        step = 2.0 * mag
+    elif norm <= 5.5:
+        step = 5.0 * mag
+    else:
+        step = 10.0 * mag
+
+    start = math.ceil((vmin - 1e-9) / step) * step
+    ticks = []
+    cur = start
+    while cur <= vmax + 1e-9:
+        ticks.append(round(cur, 6))
+        cur += step
+    if not ticks:
+        ticks = [round(vmin, 2), round(vmax, 2)]
+    return ticks
+
+
+def draw_axes_box(
+    parts, x0, y0, x1, y1, xlabel="", ylabel="", xticks=None, yticks=None,
+    xmin=0, xmax=1, ymin=0, ymax=1, yfmt=str, xfmt=str, zero_line=False
+):
     if yticks:
         for yv in yticks:
             yy = map_y(yv, ymin, ymax, y1, y0)
             parts.append(f'<line x1="{x0}" y1="{yy:.1f}" x2="{x1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="1"/>')
             parts.append(f'<line x1="{x0-4}" y1="{yy:.1f}" x2="{x0}" y2="{yy:.1f}" stroke="{AXIS}" stroke-width="1.2"/>')
             parts.append(f'<text x="{x0-8}" y="{yy+4:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="11" fill="{TEXT_MID}">{escape(yfmt(yv))}</text>')
+    if zero_line and ymin < 0 < ymax:
+        zy = map_y(0.0, ymin, ymax, y1, y0)
+        parts.append(f'<line x1="{x0}" y1="{zy:.1f}" x2="{x1}" y2="{zy:.1f}" stroke="{SLATE}" stroke-width="1.2" stroke-dasharray="3 3"/>')
     if xticks:
         for xv in xticks:
             xx = map_x(xv, xmin, xmax, x0, x1)
@@ -134,7 +165,7 @@ def graph_01(data):
         es = edge_map[(src, dst)]
         tp = topo_map[(src, dst)]
         is_inh = (src == 3)
-        col = CRIMSON if is_inh else (EMERALD if es["hebbian_correlation"] > 0.5 else BLUE)
+        col = CRIMSON if is_inh else (EMERALD if es["hebbian_correlation"] >= 0.5 else BLUE)
         parts.append(f'<path d="M {x1} {y1} Q {qx} {qy} {x2} {y2}" fill="none" stroke="{col}" stroke-width="3"/>')
 
         t = 0.77
@@ -157,7 +188,7 @@ def graph_01(data):
     sx, sy = node_pos[1]
     parts.append(f'<line x1="{sx}" y1="{sy+74}" x2="{sx}" y2="{sy+38}" stroke="{AMBER}" stroke-width="3"/>')
     parts.append(f'<polygon points="{sx},{sy+33} {sx-6},{sy+45} {sx+6},{sy+45}" fill="{AMBER}"/>')
-    parts.append(f'<text x="{sx}" y="{sy+90}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11" font-weight="700" fill="{AMBER}">I_ext: 28 pA, 45 Hz</text>')
+    parts.append(f'<text x="{sx}" y="{sy+90}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11" font-weight="700" fill="{AMBER}">I_ext: 32 pA, 50 Hz</text>')
 
     for nid, (nx, ny) in node_pos.items():
         lbl, col = node_roles[nid]
@@ -175,8 +206,7 @@ def graph_02(data):
     parts = begin_svg(W, H, "4-Neuron Membrane Potential v(t) & Goldman E_rest(t)")
     traces = data["exp1_4neuron"]["traces"]
     times = traces["times_ms"]
-    idx_end = next((i for i, t in enumerate(times) if t > 120.0), len(times))
-    t_sub = times[:idx_end]
+    t_max = round(times[-1])
     colors = {1: BLUE, 2: BLUE, 3: CRIMSON, 4: TEAL}
 
     px0, px1 = 76, W - 26
@@ -192,23 +222,22 @@ def graph_02(data):
             parts.append(f'<text x="{px0-8}" y="{gy+3.5:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" fill="{TEXT_MID}">{gv}</text>')
         parts.append(f'<rect x="{px0}" y="{sy0}" width="{px1-px0}" height="{sub_h}" fill="none" stroke="{AXIS}" stroke-width="1.2"/>')
 
-        xs = [map_x(t, 0, 120, px0, px1) for t in t_sub]
-        g_ys = [map_y(g, -86, 54, sy1, sy0) for g in n["goldman_mv"][:idx_end]]
-        v_ys = [map_y(v, -86, 54, sy1, sy0) for v in n["voltages_mv"][:idx_end]]
+        xs = [map_x(t, 0, t_max, px0, px1) for t in times]
+        g_ys = [map_y(g, -86, 54, sy1, sy0) for g in n["goldman_mv"]]
+        v_ys = [map_y(v, -86, 54, sy1, sy0) for v in n["voltages_mv"]]
         parts.append(f'<path d="{polyline_d(xs, g_ys)}" fill="none" stroke="{VIOLET}" stroke-width="1.3" stroke-dasharray="4 3"/>')
         parts.append(f'<path d="{polyline_d(xs, v_ys)}" fill="none" stroke="{col}" stroke-width="1.8"/>')
 
-        parts.append(f'<rect x="{px0+6}" y="{sy0+4}" width="152" height="16" fill="{WHITE}" fill-opacity="0.9"/>')
-        parts.append(f'<text x="{px0+10}" y="{sy0+15}" font-family="{FONT_SANS}" font-size="11" font-weight="700" fill="{col}">Neuron #{n["id"]} ({n["type"]})</text>')
+        parts.append(f'<rect x="{px0+6}" y="{sy0+4}" width="180" height="16" fill="{WHITE}" fill-opacity="0.9"/>')
+        parts.append(f'<text x="{px0+10}" y="{sy0+15}" font-family="{FONT_SANS}" font-size="11" font-weight="700" fill="{col}">Neuron #{n["id"]} ({n["type"]}, {n["spike_count"]} spk)</text>')
 
         if idx == 3:
-            for xt in [0, 30, 60, 90, 120]:
-                xx = map_x(xt, 0, 120, px0, px1)
+            for xt in [0, 40, 80, 120, 160]:
+                xx = map_x(xt, 0, t_max, px0, px1)
                 parts.append(f'<text x="{xx:.1f}" y="{sy1+17}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11" fill="{TEXT_MID}">{xt}</text>')
             parts.append(f'<text x="{(px0+px1)/2:.1f}" y="{sy1+40}" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="600" fill="{TEXT_DARK}">Time t (ms)</text>')
 
     parts.append(f'<text x="22" y="305" transform="rotate(-90 22 305)" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="600" fill="{TEXT_DARK}">Membrane Potential (mV)</text>')
-    # Top right legend
     parts.append(f'<line x1="{px1-240}" y1="45" x2="{px1-215}" y2="45" stroke="{BLUE}" stroke-width="2"/>')
     parts.append(f'<text x="{px1-210}" y="49" font-family="{FONT_SANS}" font-size="10.5" fill="{TEXT_DARK}">v(t)</text>')
     parts.append(f'<line x1="{px1-165}" y1="45" x2="{px1-140}" y2="45" stroke="{VIOLET}" stroke-width="1.6" stroke-dasharray="4 3"/>')
@@ -220,26 +249,32 @@ def graph_02(data):
 # 3. HFY Energy Trajectory Over Time
 def graph_03(data):
     W, H = 760, 500
-    parts = begin_svg(W, H, "HFY Energy Trajectory E_HFY(t) Over Time")
+    parts = begin_svg(W, H, "3-Neuron HFY Energy Trajectory E_HFY(t) Over Time")
     exp2 = data["exp2_3neuron"]
     ep0, ep3 = exp2["epochs"][0], exp2["epochs"][-1]
     t_vals = ep0["energy_trajectory_times_ms"]
     e0, e3 = ep0["energy_trajectory_values"], ep3["energy_trajectory_values"]
     e_opt = ep3["optimal_hfy_energy"]
-    emin, emax = min(e0 + e3 + [e_opt]) - 0.35, max(e0 + e3 + [e_opt]) + 0.35
+    t_max = max(160.0, t_vals[-1] + 10.0)
 
-    x0, y0, x1, y1 = 82, 54, W - 30, H - 62
+    raw_min = min(e0 + e3 + [e_opt])
+    raw_max = max(e0 + e3 + [e_opt])
+    emin = raw_min - 0.35
+    emax = raw_max + 0.35
+    yticks = nice_ticks(raw_min - 0.15, raw_max + 0.15, target=5)
+
+    x0, y0, x1, y1 = 82, 54, W - 64, H - 62
     draw_axes_box(parts, x0, y0, x1, y1, "Time t (ms)", "HFY Energy E_HFY",
-                  xticks=[0, 30, 60, 90, 120], yticks=[-0.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5],
-                  xmin=0, xmax=120, ymin=emin, ymax=emax, yfmt=lambda v: f"{v:.1f}")
+                  xticks=[0, 40, 80, 120, 160], yticks=yticks,
+                  xmin=0, xmax=t_max, ymin=emin, ymax=emax, yfmt=lambda v: f"{v:.1f}", zero_line=True)
 
-    xs = [map_x(t, 0, 120, x0, x1) for t in t_vals]
+    xs = [map_x(t, 0, t_max, x0, x1) for t in t_vals]
     ys0 = [map_y(v, emin, emax, y1, y0) for v in e0]
     ys3 = [map_y(v, emin, emax, y1, y0) for v in e3]
 
     y_opt = map_y(e_opt, emin, emax, y1, y0)
     parts.append(f'<line x1="{x0}" y1="{y_opt:.1f}" x2="{x1}" y2="{y_opt:.1f}" stroke="{EMERALD}" stroke-width="1.8" stroke-dasharray="6 4"/>')
-    parts.append(f'<text x="{x1-10}" y="{y_opt-7:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="11" font-weight="700" fill="{EMERALD}">Min E* = {e_opt:.3f}</text>')
+    parts.append(f'<text x="{x0+12}" y="{y_opt+16:.1f}" text-anchor="start" font-family="{FONT_MONO}" font-size="11" font-weight="700" fill="{EMERALD}">Global Min E* = {e_opt:.3f} ([1,0,1])</text>')
 
     parts.append(f'<path d="{polyline_d(xs, ys0)}" fill="none" stroke="{SLATE}" stroke-width="2.4" stroke-dasharray="5 3"/>')
     parts.append(f'<path d="{polyline_d(xs, ys3)}" fill="none" stroke="{TEAL}" stroke-width="3.0"/>')
@@ -247,37 +282,49 @@ def graph_03(data):
         parts.append(f'<circle cx="{x:.1f}" cy="{y_0:.1f}" r="4.2" fill="{SLATE}" stroke="{WHITE}" stroke-width="1"/>')
         parts.append(f'<circle cx="{x:.1f}" cy="{y_3:.1f}" r="4.8" fill="{TEAL}" stroke="{WHITE}" stroke-width="1.2"/>')
 
-    parts.append(f'<rect x="{x1-215}" y="{y0+12}" width="202" height="50" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
-    parts.append(f'<line x1="{x1-202}" y1="{y0+27}" x2="{x1-174}" y2="{y0+27}" stroke="{SLATE}" stroke-width="2.4" stroke-dasharray="5 3"/>')
-    parts.append(f'<text x="{x1-166}" y="{y0+31}" font-family="{FONT_SANS}" font-size="11.5" fill="{TEXT_DARK}">Epoch 0 (Initial Weights)</text>')
-    parts.append(f'<line x1="{x1-202}" y1="{y0+47}" x2="{x1-174}" y2="{y0+47}" stroke="{TEAL}" stroke-width="3.0"/>')
-    parts.append(f'<text x="{x1-166}" y="{y0+51}" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{TEAL}">Epoch 3 (Hebbian Adapted)</text>')
+    parts.append(f'<rect x="{x1-268}" y="{y0+12}" width="256" height="50" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
+    parts.append(f'<line x1="{x1-254}" y1="{y0+27}" x2="{x1-226}" y2="{y0+27}" stroke="{SLATE}" stroke-width="2.4" stroke-dasharray="5 3"/>')
+    parts.append(f'<text x="{x1-218}" y="{y0+31}" font-family="{FONT_SANS}" font-size="11.5" fill="{TEXT_DARK}">Epoch 0 (Initial Weights)</text>')
+    parts.append(f'<line x1="{x1-254}" y1="{y0+47}" x2="{x1-226}" y2="{y0+47}" stroke="{TEAL}" stroke-width="3.0"/>')
+    parts.append(f'<text x="{x1-218}" y="{y0+51}" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{TEAL}">Epoch 3 (Hebbian Adapted)</text>')
     parts.append('</svg>')
     render_svg("\n".join(parts), "graph_03_energy_over_time")
 
 
-# 4. Mean Energy Convergence Across Epochs
+# 4. Mean & Optimal Energy Convergence Across Epochs
 def graph_04(data):
-    W, H = 720, 480
-    parts = begin_svg(W, H, "Mean HFY Energy Across Hebbian Optimization Epochs")
+    W, H = 740, 480
+    parts = begin_svg(W, H, "3-Neuron Mean & Optimal HFY Energy Across Epochs")
     epochs = data["exp2_3neuron"]["epochs"]
-    x0, y0, x1, y1 = 82, 54, W - 30, H - 56
-    ymax = max(ep["current_hfy_energy"] for ep in epochs) * 1.18
-    draw_axes_box(parts, x0, y0, x1, y1, "Optimization Epoch", "Mean HFY Energy E_HFY",
-                  yticks=[0.0, 0.3, 0.6, 0.9, 1.2], ymin=0, ymax=ymax, yfmt=lambda v: f"{v:.1f}")
+    means = [ep["current_hfy_energy"] for ep in epochs]
+    opts = [ep["optimal_hfy_energy"] for ep in epochs]
+    all_v = means + opts
+    ymin, ymax = min(all_v) - 0.22, max(all_v) + 0.24
+    yticks = nice_ticks(min(all_v) - 0.1, max(all_v) + 0.1, target=5)
 
-    bw = 86
-    gap = (x1 - x0 - 4 * bw) / 5.0
-    for idx, ep in enumerate(epochs):
-        bx = x0 + gap + idx * (bw + gap)
-        val = ep["current_hfy_energy"]
-        bh = (val / ymax) * (y1 - y0)
-        by = y1 - bh
-        col = lerp_color((100, 116, 139), (13, 148, 136), idx / 3.0)
-        parts.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="4" fill="{col}"/>')
-        parts.append(f'<text x="{bx+bw/2:.1f}" y="{by-7:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="12" font-weight="700" fill="{TEXT_DARK}">{val:.4f}</text>')
-        parts.append(f'<text x="{bx+bw/2:.1f}" y="{y1+20}" text-anchor="middle" font-family="{FONT_SANS}" font-size="12" fill="{TEXT_DARK}">Epoch {idx}</text>')
+    x0, y0, x1, y1 = 84, 62, W - 32, H - 62
+    draw_axes_box(parts, x0, y0, x1, y1, "Hebbian Optimization Epoch", "HFY Energy E_HFY",
+                  xticks=[0, 1, 2, 3], yticks=yticks,
+                  xmin=-0.35, xmax=3.35, ymin=ymin, ymax=ymax,
+                  xfmt=lambda v: f"Epoch {int(v)}", yfmt=lambda v: f"{v:.2f}", zero_line=True)
 
+    xs = [map_x(i, -0.35, 3.35, x0, x1) for i in range(4)]
+    ys_mean = [map_y(v, ymin, ymax, y1, y0) for v in means]
+    ys_opt = [map_y(v, ymin, ymax, y1, y0) for v in opts]
+
+    parts.append(f'<path d="{polyline_d(xs, ys_mean)}" fill="none" stroke="{BLUE}" stroke-width="3.0"/>')
+    parts.append(f'<path d="{polyline_d(xs, ys_opt)}" fill="none" stroke="{EMERALD}" stroke-width="3.0" stroke-dasharray="6 3"/>')
+
+    for i, (x, ym, yo, vm, vo) in enumerate(zip(xs, ys_mean, ys_opt, means, opts)):
+        parts.append(f'<circle cx="{x:.1f}" cy="{ym:.1f}" r="6" fill="{BLUE}" stroke="{WHITE}" stroke-width="1.4"/>')
+        parts.append(f'<text x="{x:.1f}" y="{ym-11:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" fill="{BLUE}">{vm:+.4f}</text>')
+        parts.append(f'<circle cx="{x:.1f}" cy="{yo:.1f}" r="6" fill="{EMERALD}" stroke="{WHITE}" stroke-width="1.4"/>')
+        parts.append(f'<text x="{x:.1f}" y="{yo+19:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" fill="{EMERALD}">{vo:+.4f}</text>')
+
+    parts.append(f'<line x1="{x0+24}" y1="46" x2="{x0+52}" y2="46" stroke="{BLUE}" stroke-width="3.0"/>')
+    parts.append(f'<text x="{x0+58}" y="50" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{BLUE}">Mean Bin Energy (E_curr)</text>')
+    parts.append(f'<line x1="{x0+260}" y1="46" x2="{x0+288}" y2="46" stroke="{EMERALD}" stroke-width="3.0" stroke-dasharray="6 3"/>')
+    parts.append(f'<text x="{x0+294}" y="50" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{EMERALD}">Global Minimum Attractor (E*)</text>')
     parts.append('</svg>')
     render_svg("\n".join(parts), "graph_04_epoch_convergence")
 
@@ -293,14 +340,16 @@ def graph_05(data):
 
     x0, y0, x1, y1 = 82, 54, W - 30, H - 70
     all_e = [a["hfy_energy"] for a in s3 + s0]
-    ymin, ymax = min(all_e) - 0.35, max(all_e) + 0.45
+    ymin, ymax = min(all_e) - 0.55, max(all_e) + 0.55
+    yticks = nice_ticks(min(all_e) - 0.2, max(all_e) + 0.2, target=5)
     draw_axes_box(parts, x0, y0, x1, y1, "Active Binary State σ ∈ {0,1}³ \\ {[0,0,0]}", "HFY Energy E_HFY",
-                  yticks=[0.0, 1.0, 2.0, 3.0], ymin=ymin, ymax=ymax, yfmt=lambda v: f"{v:.1f}")
+                  yticks=yticks, ymin=ymin, ymax=ymax, yfmt=lambda v: f"{v:.1f}", zero_line=True)
 
-    parts.append(f'<rect x="{x0+8}" y="{y0+8}" width="118" height="{y1-y0-16}" rx="4" fill="{EMERALD}" fill-opacity="0.09" stroke="{EMERALD}" stroke-width="1.2" stroke-dasharray="4 3"/>')
-    parts.append(f'<text x="{x0+67}" y="{y0+24}" text-anchor="middle" font-family="{FONT_SANS}" font-size="10.5" font-weight="700" fill="{EMERALD}">Global Basin (100%)</text>')
+    g_basin_pct = s3[0]["basin_fraction"] * 100.0
+    parts.append(f'<rect x="{x0+8}" y="{y0+8}" width="128" height="{y1-y0-16}" rx="4" fill="{EMERALD}" fill-opacity="0.09" stroke="{EMERALD}" stroke-width="1.2" stroke-dasharray="4 3"/>')
+    parts.append(f'<text x="{x0+72}" y="{y0+24}" text-anchor="middle" font-family="{FONT_SANS}" font-size="10.5" font-weight="700" fill="{EMERALD}">Global Basin ({g_basin_pct:.0f}%)</text>')
 
-    xs = [map_x(i, 0, len(s3) - 1, x0 + 54, x1 - 46) for i in range(len(s3))]
+    xs = [map_x(i, 0, len(s3) - 1, x0 + 72, x1 - 46) for i in range(len(s3))]
     ys0 = [map_y(a["hfy_energy"], ymin, ymax, y1, y0) for a in s0]
     ys3 = [map_y(a["hfy_energy"], ymin, ymax, y1, y0) for a in s3]
 
@@ -312,15 +361,15 @@ def graph_05(data):
         is_min = a3["is_global_minimum"]
         parts.append(f'<circle cx="{x:.1f}" cy="{y_0:.1f}" r="4.2" fill="{SLATE}"/>')
         parts.append(f'<circle cx="{x:.1f}" cy="{y_3:.1f}" r="{7.5 if is_min else 5.5}" fill="{EMERALD if is_min else BLUE}" stroke="{WHITE}" stroke-width="1.4"/>')
-        y_lbl = (y_3 + 18) if is_min else (y_3 - 12)
-        parts.append(f'<text x="{x:.1f}" y="{y_lbl:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" fill="{EMERALD if is_min else TEXT_DARK}">{a3["hfy_energy"]:.2f}</text>')
+        y_lbl = (y_3 + 19) if idx == 0 else (min(y_3, y_0) - 12)
+        parts.append(f'<text x="{x:.1f}" y="{y_lbl:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" fill="{EMERALD if is_min else TEXT_DARK}">{a3["hfy_energy"]:+.2f}</text>')
         parts.append(f'<text x="{x:.1f}" y="{y1+20}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11" font-weight="{"700" if is_min else "500"}" fill="{EMERALD if is_min else TEXT_DARK}">{pat}</text>')
 
-    parts.append(f'<rect x="{x0+140}" y="{y0+10}" width="170" height="44" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
-    parts.append(f'<line x1="{x0+150}" y1="{y0+24}" x2="{x0+174}" y2="{y0+24}" stroke="{SLATE}" stroke-width="2.2" stroke-dasharray="4 3"/>')
-    parts.append(f'<text x="{x0+180}" y="{y0+28}" font-family="{FONT_SANS}" font-size="11" fill="{TEXT_DARK}">Epoch 0</text>')
-    parts.append(f'<line x1="{x0+150}" y1="{y0+42}" x2="{x0+174}" y2="{y0+42}" stroke="{BLUE}" stroke-width="3.0"/>')
-    parts.append(f'<text x="{x0+180}" y="{y0+46}" font-family="{FONT_SANS}" font-size="11" font-weight="700" fill="{BLUE}">Epoch 3</text>')
+    parts.append(f'<rect x="{x0+152}" y="{y0+10}" width="170" height="44" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
+    parts.append(f'<line x1="{x0+162}" y1="{y0+24}" x2="{x0+186}" y2="{y0+24}" stroke="{SLATE}" stroke-width="2.2" stroke-dasharray="4 3"/>')
+    parts.append(f'<text x="{x0+192}" y="{y0+28}" font-family="{FONT_SANS}" font-size="11" fill="{TEXT_DARK}">Epoch 0</text>')
+    parts.append(f'<line x1="{x0+162}" y1="{y0+42}" x2="{x0+186}" y2="{y0+42}" stroke="{BLUE}" stroke-width="3.0"/>')
+    parts.append(f'<text x="{x0+192}" y="{y0+46}" font-family="{FONT_SANS}" font-size="11" font-weight="700" fill="{BLUE}">Epoch 3</text>')
     parts.append('</svg>')
     render_svg("\n".join(parts), "graph_05_3neuron_basin_landscape")
 
@@ -355,8 +404,8 @@ def graph_06(data):
             bg = lerp_color((16, 185, 129), (245, 158, 11), norm / 0.45) if norm < 0.45 else lerp_color((245, 158, 11), (225, 29, 72), (norm - 0.45) / 0.55)
             cx = x0 + ci * cw
             parts.append(f'<rect x="{cx+2:.1f}" y="{cy+2:.1f}" width="{cw-4:.1f}" height="{ch-4:.1f}" rx="5" fill="{bg}" fill-opacity="0.9"/>')
-            tc = WHITE if (norm > 0.55 or norm < 0.25) else TEXT_DARK
-            parts.append(f'<text x="{cx+cw/2:.1f}" y="{cy+ch/2-2:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="12.5" font-weight="700" fill="{tc}">{val:.2f}</text>')
+            tc = WHITE if (norm > 0.52 or norm < 0.22) else TEXT_DARK
+            parts.append(f'<text x="{cx+cw/2:.1f}" y="{cy+ch/2-2:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="12.5" font-weight="700" fill="{tc}">{val:+.2f}</text>')
             parts.append(f'<text x="{cx+cw/2:.1f}" y="{cy+ch/2+14:.1f}" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.5" fill="{tc}">{rate:.0f} Hz</text>')
 
     parts.append(f'<text x="{(x0+x1)/2:.1f}" y="{y1+36}" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="600" fill="{TEXT_DARK}">Glucose / Nutrient Saturation C_glc (%)</text>')
@@ -365,49 +414,39 @@ def graph_06(data):
     render_svg("\n".join(parts), "graph_06_nutrient_stimulus_heatmap")
 
 
-# 7. Energy Over Time Across Nutrient Regimes
+# 7. Real C++20 Energy Relaxation Over Time Across Nutrient Regimes
 def graph_07(data):
     W, H = 760, 500
-    parts = begin_svg(W, H, "HFY Energy Relaxation Over Time Across Nutrient Regimes")
-    sw = data["exp1_4neuron"]["epochs"][0]["nutrient_stimulus_sweep"]
-    def get_pt(g, st):
-        return next(p for p in sw if abs(p["nutrient_saturation"] - g) < 0.01 and abs(p["stimulus_amplitude_pa"] - st) < 0.1)
+    parts = begin_svg(W, H, "4-Neuron HFY Energy Relaxation Over Time Across Nutrient Regimes")
+    regimes = data["exp3_regimes"]
+    palette = [EMERALD, BLUE, AMBER, CRIMSON]
+    t_vals = regimes[0]["energy_trajectory_times_ms"]
+    t_max = max(160.0, t_vals[-1] + 10.0)
 
-    regimes = [
-        ("100% Glc, 50 pA", 1.00, 50.0, EMERALD),
-        ("100% Glc, 30 pA", 1.00, 30.0, BLUE),
-        ("55% Glc, 20 pA", 0.55, 20.0, AMBER),
-        ("25% Glc, 20 pA", 0.25, 20.0, CRIMSON),
-    ]
-    t_grid = [0, 15, 30, 45, 60, 75, 90, 105, 120]
-    curves = []
-    all_y = []
-    for lbl, g, st, col in regimes:
-        tgt = get_pt(g, st)["mean_hfy_energy"]
-        start = max(tgt + 1.8, 3.2 if g >= 0.9 else tgt + 1.4)
-        ys = [tgt + (start - tgt) * math.exp(-t / 32.0) for t in t_grid]
-        curves.append((lbl, ys, col, tgt))
-        all_y.extend(ys)
+    all_y = [v for r in regimes for v in r["energy_trajectory_values"]]
+    ymin, ymax = min(all_y) - 0.6, max(all_y) + 1.4
+    yticks = nice_ticks(min(all_y) - 0.2, max(all_y) + 0.5, target=6)
 
-    x0, y0, x1, y1 = 82, 54, W - 30, H - 62
-    ymin, ymax = min(all_y) - 0.5, max(all_y) + 1.4
+    x0, y0, x1, y1 = 82, 54, W - 64, H - 62
     draw_axes_box(parts, x0, y0, x1, y1, "Time t (ms)", "HFY Energy E_HFY",
-                  xticks=[0, 30, 60, 90, 120], yticks=[0, 2, 4, 6, 8],
-                  xmin=0, xmax=120, ymin=ymin, ymax=ymax, yfmt=lambda v: f"{v:.1f}")
+                  xticks=[0, 40, 80, 120, 160], yticks=yticks,
+                  xmin=0, xmax=t_max, ymin=ymin, ymax=ymax, yfmt=lambda v: f"{v:.1f}", zero_line=True)
 
-    xs = [map_x(t, 0, 120, x0, x1) for t in t_grid]
-    for lbl, ys, col, tgt in curves:
-        cys = [map_y(y, ymin, ymax, y1, y0) for y in ys]
+    xs = [map_x(t, 0, t_max, x0, x1) for t in t_vals]
+    for r, col in zip(regimes, palette):
+        ys_raw = r["energy_trajectory_values"]
+        cys = [map_y(y, ymin, ymax, y1, y0) for y in ys_raw]
         parts.append(f'<path d="{polyline_d(xs, cys)}" fill="none" stroke="{col}" stroke-width="2.8"/>')
-        parts.append(f'<circle cx="{xs[-1]:.1f}" cy="{cys[-1]:.1f}" r="4.5" fill="{col}"/>')
-        parts.append(f'<text x="{xs[-1]-8:.1f}" y="{cys[-1]-7:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" fill="{col}">{tgt:.2f}</text>')
+        for cx, cy in zip(xs, cys):
+            parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.6" fill="{col}" stroke="{WHITE}" stroke-width="0.9"/>')
+        parts.append(f'<text x="{xs[-1]+4:.1f}" y="{cys[-1]+4:.1f}" text-anchor="start" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" fill="{col}">{ys_raw[-1]:+.2f}</text>')
 
     parts.append(f'<rect x="{x1-360}" y="{y0+10}" width="346" height="44" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
-    for idx, (lbl, _, col, _) in enumerate(curves):
+    for idx, (r, col) in enumerate(zip(regimes, palette)):
         lx = x1 - 348 + (idx % 2) * 172
         ly = y0 + 25 + (idx // 2) * 18
         parts.append(f'<line x1="{lx}" y1="{ly}" x2="{lx+20}" y2="{ly}" stroke="{col}" stroke-width="2.8"/>')
-        parts.append(f'<text x="{lx+26}" y="{ly+4}" font-family="{FONT_SANS}" font-size="11" font-weight="600" fill="{TEXT_DARK}">{escape(lbl)}</text>')
+        parts.append(f'<text x="{lx+26}" y="{ly+4}" font-family="{FONT_SANS}" font-size="11" font-weight="600" fill="{TEXT_DARK}">{escape(r["label"])}</text>')
 
     parts.append('</svg>')
     render_svg("\n".join(parts), "graph_07_energy_time_regimes")
@@ -426,14 +465,21 @@ def graph_08(data):
     r30 = [get_pt(g, 30.0)["firing_rate_hz"] for g in glcs]
     r50 = [get_pt(g, 50.0)["firing_rate_hz"] for g in glcs]
 
+    th_min, th_max = min(thetas) - 0.25, max(thetas) + 0.25
+    th_ticks = nice_ticks(min(thetas) - 0.1, max(thetas) + 0.1, target=5)
+    r_max = max(max(r50) * 1.12, 200.0)
+    r_ticks = nice_ticks(0, r_max, target=5)
+
     x0, y0, x1, y1 = 82, 72, W - 78, H - 62
-    for yv in [1.2, 1.4, 1.6, 1.8]:
-        yy = map_y(yv, 1.05, 1.95, y1, y0)
+    for yv in th_ticks:
+        yy = map_y(yv, th_min, th_max, y1, y0)
         parts.append(f'<line x1="{x0}" y1="{yy:.1f}" x2="{x1}" y2="{yy:.1f}" stroke="{GRID}" stroke-width="1"/>')
         parts.append(f'<text x="{x0-8}" y="{yy+4:.1f}" text-anchor="end" font-family="{FONT_MONO}" font-size="11" fill="{VIOLET}">{yv:.1f}</text>')
-    for rv in [0, 50, 100, 150]:
-        yy = map_y(rv, 0, 190, y1, y0)
-        parts.append(f'<text x="{x1+8}" y="{yy+4:.1f}" text-anchor="start" font-family="{FONT_MONO}" font-size="11" fill="{CYAN}">{rv}</text>')
+    for rv in r_ticks:
+        if rv < 0 or rv > r_max:
+            continue
+        yy = map_y(rv, 0, r_max, y1, y0)
+        parts.append(f'<text x="{x1+8}" y="{yy+4:.1f}" text-anchor="start" font-family="{FONT_MONO}" font-size="11" fill="{CYAN}">{int(rv)}</text>')
     for g in glcs:
         xx = map_x(g * 100, 10, 100, x0, x1)
         parts.append(f'<line x1="{xx:.1f}" y1="{y0}" x2="{xx:.1f}" y2="{y1}" stroke="{GRID}" stroke-width="1"/>')
@@ -445,9 +491,9 @@ def graph_08(data):
     parts.append(f'<text x="{W-20}" y="{(y0+y1)/2:.1f}" transform="rotate(-90 {W-20} {(y0+y1)/2:.1f})" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="600" fill="{EMERALD}">Mean Firing Rate (Hz)</text>')
 
     xs = [map_x(g * 100, 10, 100, x0, x1) for g in glcs]
-    tys = [map_y(v, 1.05, 1.95, y1, y0) for v in thetas]
-    r30ys = [map_y(v, 0, 190, y1, y0) for v in r30]
-    r50ys = [map_y(v, 0, 190, y1, y0) for v in r50]
+    tys = [map_y(v, th_min, th_max, y1, y0) for v in thetas]
+    r30ys = [map_y(v, 0, r_max, y1, y0) for v in r30]
+    r50ys = [map_y(v, 0, r_max, y1, y0) for v in r50]
 
     parts.append(f'<path d="{polyline_d(xs, tys)}" fill="none" stroke="{VIOLET}" stroke-width="2.8"/>')
     parts.append(f'<path d="{polyline_d(xs, r30ys)}" fill="none" stroke="{CYAN}" stroke-width="2.4" stroke-dasharray="5 3"/>')
@@ -457,7 +503,6 @@ def graph_08(data):
         parts.append(f'<circle cx="{x:.1f}" cy="{ry30:.1f}" r="4" fill="{CYAN}"/>')
         parts.append(f'<circle cx="{x:.1f}" cy="{ry50:.1f}" r="4.5" fill="{EMERALD}"/>')
 
-    # Clean horizontal legend above plot
     parts.append(f'<line x1="{x0+20}" y1="54" x2="{x0+46}" y2="54" stroke="{VIOLET}" stroke-width="2.8"/>')
     parts.append(f'<text x="{x0+52}" y="58" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{VIOLET}">Threshold θ_i (30 pA)</text>')
     parts.append(f'<line x1="{x0+220}" y1="54" x2="{x0+246}" y2="54" stroke="{EMERALD}" stroke-width="2.8"/>')
@@ -474,13 +519,14 @@ def draw_metabolic_single(data, key, title, ylabel, ymin, ymax, yticks, filename
     W, H = 760, 480
     fed, stv = data["exp4_metabolic"]["well_fed"], data["exp4_metabolic"]["starved"]
     times = fed["times_ms"]
+    stv_pct = int(round(stv["glc_max"] * 100))
     parts = begin_svg(W, H, title)
     x0, y0, x1, y1 = 82, 68, W - 30, H - 62
 
     parts.append(f'<line x1="{x0+20}" y1="52" x2="{x0+46}" y2="52" stroke="{BLUE}" stroke-width="2.5"/>')
     parts.append(f'<text x="{x0+52}" y="56" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{BLUE}">Well-Fed (100% Glc, {fed["total_spikes"]} spikes)</text>')
     parts.append(f'<line x1="{x0+285}" y1="52" x2="{x0+311}" y2="52" stroke="{CRIMSON}" stroke-width="2.5"/>')
-    parts.append(f'<text x="{x0+317}" y="56" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{CRIMSON}">Starved (30% Glc, {stv["total_spikes"]} spikes)</text>')
+    parts.append(f'<text x="{x0+317}" y="56" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{CRIMSON}">Starved ({stv_pct}% Glc, {stv["total_spikes"]} spikes)</text>')
     if include_gate:
         parts.append(f'<line x1="{x0+535}" y1="52" x2="{x0+561}" y2="52" stroke="{AMBER}" stroke-width="2.2" stroke-dasharray="4 3"/>')
         parts.append(f'<text x="{x0+567}" y="56" font-family="{FONT_SANS}" font-size="11.5" font-weight="600" fill="{AMBER}">Gate</text>')
@@ -541,10 +587,12 @@ def graph_14(data):
     draw_axes_box(parts, x0, y0, x1, y1, "Synapse Edge", "Synaptic Weight (pA)",
                   yticks=[0, 10, 20, 30, 35], ymin=0, ymax=39)
 
-    parts.append(f'<rect x="{x1-225}" y="44" width="12" height="12" rx="2" fill="{SLATE}"/>')
-    parts.append(f'<text x="{x1-208}" y="54" font-family="{FONT_SANS}" font-size="11.5" fill="{TEXT_DARK}">Epoch 0</text>')
-    parts.append(f'<rect x="{x1-130}" y="44" width="12" height="12" rx="2" fill="{TEAL}"/>')
-    parts.append(f'<text x="{x1-113}" y="54" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{TEAL}">Epoch 3 Adapted</text>')
+    parts.append(f'<rect x="{x1-335}" y="44" width="12" height="12" rx="2" fill="{SLATE}"/>')
+    parts.append(f'<text x="{x1-318}" y="54" font-family="{FONT_SANS}" font-size="11.5" fill="{TEXT_DARK}">Epoch 0</text>')
+    parts.append(f'<rect x="{x1-245}" y="44" width="12" height="12" rx="2" fill="{TEAL}"/>')
+    parts.append(f'<text x="{x1-228}" y="54" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{TEAL}">Strengthened / Kept</text>')
+    parts.append(f'<rect x="{x1-82}" y="44" width="12" height="12" rx="2" fill="{AMBER}"/>')
+    parts.append(f'<text x="{x1-65}" y="54" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{AMBER}">Trimmed</text>')
 
     gw = (x1 - x0) / len(ep0)
     bw = 32
@@ -565,18 +613,20 @@ def graph_14(data):
 
 # 15. All 2^4 - 1 = 15 Active States Ranked
 def graph_15(data):
-    W, H = 760, 580
+    W, H = 800, 580
     parts = begin_svg(W, H, "All 2⁴ − 1 = 15 Active States Ranked by HFY Energy (Epoch 3)")
     states15 = sorted(data["exp1_4neuron"]["epochs"][-1]["attractors"], key=lambda a: a["hfy_energy"])
-    x0, y0, x1, y1 = 112, 54, W - 150, H - 56
+    x0, y0, x1, y1 = 114, 54, W - 185, H - 56
     vals = [a["hfy_energy"] for a in states15]
-    smin, smax = min(vals) - 0.3, max(vals) + 0.3
+    smin, smax = min(vals + [0.0]) - 0.35, max(vals + [0.0]) + 0.35
+    xticks = nice_ticks(min(vals + [0.0]) - 0.1, max(vals + [0.0]) + 0.1, target=6)
     zero_x = map_x(0.0, smin, smax, x0, x1)
     row_h = (y1 - y0) / len(states15)
 
-    for xv in [0.0, 1.0, 2.0, 3.0]:
+    for xv in xticks:
         xx = map_x(xv, smin, smax, x0, x1)
-        parts.append(f'<line x1="{xx:.1f}" y1="{y0}" x2="{xx:.1f}" y2="{y1}" stroke="{AXIS if xv==0 else GRID}" stroke-width="{1.4 if xv==0 else 1}"/>')
+        is_z = abs(xv) < 1e-6
+        parts.append(f'<line x1="{xx:.1f}" y1="{y0}" x2="{xx:.1f}" y2="{y1}" stroke="{AXIS if is_z else GRID}" stroke-width="{1.4 if is_z else 1}"/>')
         parts.append(f'<text x="{xx:.1f}" y="{y1+18}" text-anchor="middle" font-family="{FONT_MONO}" font-size="11" fill="{TEXT_MID}">{xv:.1f}</text>')
     parts.append(f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" fill="none" stroke="{AXIS}" stroke-width="1.4"/>')
     parts.append(f'<text x="{(x0+x1)/2:.1f}" y="{y1+40}" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="600" fill="{TEXT_DARK}">HFY Energy E_HFY</text>')
@@ -615,7 +665,7 @@ def draw_cable_plot(data, ykey, title, ylabel, ymin, ymax, yticks, yfmt, filenam
         ys = [map_y(pt[ykey], ymin, ymax, y1, y0) for pt in c["points"]]
         parts.append(f'<path d="{polyline_d(xs, ys)}" fill="none" stroke="{col}" stroke-width="2.8"/>')
 
-    lx = (x0 + 16) if legend_pos == "top-left" else (x0 + 16)
+    lx = x0 + 16
     ly = (y0 + 14) if legend_pos == "top-left" else (y1 - 92)
     parts.append(f'<rect x="{lx}" y="{ly}" width="215" height="78" rx="4" fill="{WHITE}" stroke="{GRID}" stroke-width="1"/>')
     for idx, c in enumerate(cable):
@@ -639,13 +689,19 @@ def main():
     graph_04(data)
     graph_05(data)
     graph_06(data)
-    draw_axes = None
     graph_07(data)
     graph_08(data)
     draw_metabolic_single(data, "voltages_mv", "Membrane Voltage v(t): Well-Fed vs. Starved", "Membrane Voltage v(t) [mV]", -84, 38, [-70, -40, 0, 30], "graph_09_metabolic_voltage")
     draw_metabolic_single(data, "glucose", "Local Glucose C_glc(t) & Metabolic Gate", "Normalized Level [0..1]", 0.0, 1.08, [0.0, 0.25, 0.50, 0.75, 1.0], "graph_10_metabolic_glucose_gate", include_gate=True)
     draw_metabolic_single(data, "na_in_mm", "Intracellular Sodium [Na⁺]_in: Well-Fed vs. Starved", "[Na⁺]_in (mM)", 11.5, 18.2, [12, 14, 16, 18], "graph_11_metabolic_sodium")
-    draw_metabolic_single(data, "theta", "Dynamic Hopfield Threshold θ(t): Well-Fed vs. Starved", "Dynamic Threshold θ(t)", 0.70, 2.48, [0.8, 1.2, 1.6, 2.0, 2.4], "graph_12_metabolic_theta")
+
+    fed_th = data["exp4_metabolic"]["well_fed"]["theta"]
+    stv_th = data["exp4_metabolic"]["starved"]["theta"]
+    th_min = min(fed_th + stv_th) - 0.20
+    th_max = max(fed_th + stv_th) + 0.25
+    th_ticks = nice_ticks(min(fed_th + stv_th) - 0.1, max(fed_th + stv_th) + 0.1, target=6)
+    draw_metabolic_single(data, "theta", "Dynamic Hopfield Threshold θ(t): Well-Fed vs. Starved", "Dynamic Threshold θ(t)", th_min, th_max, th_ticks, "graph_12_metabolic_theta")
+
     graph_13(data)
     graph_14(data)
     graph_15(data)

@@ -84,8 +84,11 @@ float NeuronPopulation::compute_hopfield_theta(
 ) noexcept {
     constexpr float V_CRIT_MV = -50.0f;
     float glc = std::clamp(glc_saturation, 0.0f, 1.5f);
-    float metabolic_factor = 1.0f + 0.5f * std::max(0.0f, 1.0f - glc);
-    return ((V_CRIT_MV - goldman_mv) / 15.0f) * metabolic_factor;
+    float deficit = std::max(0.0f, 1.0f - glc);
+    float base_theta = std::max(0.35f, (V_CRIT_MV - goldman_mv) / 15.0f);
+    float metabolic_factor = 1.0f + 0.65f * deficit;
+    float atp_barrier = 1.30f * deficit * deficit;
+    return base_theta * metabolic_factor + atp_barrier;
 }
 
 size_t NeuronPopulation::add_neuron(
@@ -242,8 +245,8 @@ void NeuronPopulation::on_neuron_spiked(size_t dense_idx) {
 }
 
 void NeuronPopulation::integrate_electrical(float dt) {
-    // Exponential synaptic decay factor (tau_syn = 4.0 ms): exp(-dt / 4.0)
-    const float syn_decay = std::exp(-dt / 4.0f);
+    // Exponential synaptic decay factor (tau_syn = 6.0 ms): exp(-dt / 6.0)
+    const float syn_decay = std::exp(-dt / 6.0f);
     constexpr float BASELINE_GOLDMAN_MV = -69.2775f;
     const float na_alpha = std::min(1.0f, dt / 12.0f);
 

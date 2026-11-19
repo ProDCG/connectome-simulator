@@ -316,14 +316,14 @@ export const CIRCUIT_DEMOS: CircuitDemoPreset[] = [
       { id: 4, type: 'Excitatory', position: [42, 0, 0], izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory }, chemical: { ...DEFAULT_CHEM } },
     ],
     edges: [
-      { id: 1, source: 1, target: 2, weight: 30.0, diameter_um: 0.70, distance_um: 237.0, delay_ms: 0.65 },
-      { id: 2, source: 2, target: 4, weight: 30.0, diameter_um: 0.70, distance_um: 237.0, delay_ms: 0.65 },
-      { id: 3, source: 2, target: 3, weight: 28.0, diameter_um: 0.65, distance_um: 220.0, delay_ms: 0.75 },
-      { id: 4, source: 3, target: 4, weight: 22.0, diameter_um: 0.60, distance_um: 237.0, delay_ms: 1.40 },
-      { id: 5, source: 1, target: 4, weight: 22.0, diameter_um: 0.60, distance_um: 420.0, delay_ms: 1.15 },
+      { id: 1, source: 1, target: 2, weight: 34.0, diameter_um: 0.90, distance_um: 237.0, delay_ms: 0.65 },
+      { id: 2, source: 2, target: 4, weight: 32.0, diameter_um: 0.85, distance_um: 237.0, delay_ms: 0.65 },
+      { id: 3, source: 2, target: 3, weight: 15.0, diameter_um: 0.65, distance_um: 220.0, delay_ms: 0.75 },
+      { id: 4, source: 3, target: 4, weight: 24.0, diameter_um: 0.60, distance_um: 237.0, delay_ms: 1.40 },
+      { id: 5, source: 1, target: 4, weight: 28.0, diameter_um: 0.80, distance_um: 420.0, delay_ms: 1.15 },
     ],
     stimuli: {
-      1: { target_neuron_id: 1, waveform: 'PulseTrain', amplitude_pa: 28.0, frequency_hz: 45.0, duty_cycle: 0.55, phase_deg: 0.0, active: true },
+      1: { target_neuron_id: 1, waveform: 'PulseTrain', amplitude_pa: 32.0, frequency_hz: 50.0, duty_cycle: 0.65, phase_deg: 0.0, active: true },
     },
     outputs: {
       4: { target_neuron_id: 4, mode: 'SpikeCount', window_ms: 50.0, threshold: 2.0 },
@@ -345,12 +345,12 @@ export const CIRCUIT_DEMOS: CircuitDemoPreset[] = [
       { id: 3, type: 'Excitatory', position: [32, 0, -14], izhikevich: { ...DEFAULT_IZHIKEVICH.Excitatory }, chemical: { ...DEFAULT_CHEM } },
     ],
     edges: [
-      { id: 1, source: 1, target: 2, weight: 22.0, diameter_um: 0.65, distance_um: 230.0, delay_ms: 0.65 },
+      { id: 1, source: 1, target: 2, weight: 12.0, diameter_um: 0.65, distance_um: 230.0, delay_ms: 0.65 },
       { id: 2, source: 2, target: 3, weight: 24.0, diameter_um: 0.70, distance_um: 230.0, delay_ms: 0.60 },
-      { id: 3, source: 1, target: 3, weight: 26.0, diameter_um: 0.55, distance_um: 320.0, delay_ms: 1.15 },
+      { id: 3, source: 1, target: 3, weight: 34.0, diameter_um: 1.10, distance_um: 320.0, delay_ms: 0.55 },
     ],
     stimuli: {
-      1: { target_neuron_id: 1, waveform: 'PulseTrain', amplitude_pa: 26.0, frequency_hz: 40.0, duty_cycle: 0.55, phase_deg: 0.0, active: true },
+      1: { target_neuron_id: 1, waveform: 'PulseTrain', amplitude_pa: 32.0, frequency_hz: 50.0, duty_cycle: 0.65, phase_deg: 0.0, active: true },
     },
     outputs: {
       3: { target_neuron_id: 3, mode: 'SpikeCount', window_ms: 50.0, threshold: 2.0 },
@@ -419,8 +419,8 @@ const INITIAL_EDGES: EdgeData[] = DEFAULT_DEMO.edges;
 const INITIAL_STIMULI: Record<number, StimulusData> = DEFAULT_DEMO.stimuli;
 
 const INITIAL_HOPFIELD_CONFIG: HopfieldConfig = {
-  eval_duration_ms: 120.0,
-  bin_window_ms: 15.0,
+  eval_duration_ms: 160.0,
+  bin_window_ms: 20.0,
   beta_inverse_temp: 2.0,
   hebbian_blend: 0.50,
   learning_rate: 0.25,

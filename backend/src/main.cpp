@@ -63,11 +63,11 @@ int main(int argc, char* argv[]) {
         n4.position = {42.0f, 0.0f, 0.0f};
         session.push_command(neuro::CmdPlaceNeuron{n4});
 
-        neuro::EdgeDescriptor e1{1, 1, 2, 30.0f, 0.70f, 0.0f, 0.65f};
-        neuro::EdgeDescriptor e2{2, 2, 4, 30.0f, 0.70f, 0.0f, 0.65f};
-        neuro::EdgeDescriptor e3{3, 2, 3, 28.0f, 0.65f, 0.0f, 0.75f};
-        neuro::EdgeDescriptor e4{4, 3, 4, 22.0f, 0.60f, 0.0f, 1.40f};
-        neuro::EdgeDescriptor e5{5, 1, 4, 22.0f, 0.60f, 0.0f, 1.15f};
+        neuro::EdgeDescriptor e1{1, 1, 2, 34.0f, 0.90f, 0.0f, 0.65f};
+        neuro::EdgeDescriptor e2{2, 2, 4, 32.0f, 0.85f, 0.0f, 0.65f};
+        neuro::EdgeDescriptor e3{3, 2, 3, 15.0f, 0.65f, 0.0f, 0.75f};
+        neuro::EdgeDescriptor e4{4, 3, 4, 24.0f, 0.60f, 0.0f, 1.40f};
+        neuro::EdgeDescriptor e5{5, 1, 4, 28.0f, 0.80f, 0.0f, 1.15f};
         session.push_command(neuro::CmdConnectEdge{e1});
         session.push_command(neuro::CmdConnectEdge{e2});
         session.push_command(neuro::CmdConnectEdge{e3});
@@ -78,9 +78,9 @@ int main(int argc, char* argv[]) {
         neuro::CmdSetStimulus stim;
         stim.target_neuron_id = 1;
         stim.waveform = neuro::StimulusWaveform::PulseTrain;
-        stim.amplitude_pa = 28.0f;
-        stim.frequency_hz = 45.0f;
-        stim.duty_cycle = 0.55f;
+        stim.amplitude_pa = 32.0f;
+        stim.frequency_hz = 50.0f;
+        stim.duty_cycle = 0.65f;
         stim.phase_deg = 0.0f;
         stim.active = true;
         session.push_command(stim);
