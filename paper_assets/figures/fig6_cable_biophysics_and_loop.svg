@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+<rect width="1200" height="640" fill="#F8FAFC"/>
+<defs>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+<feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+</filter>
+</defs>
+<text x="32" y="34" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="22" font-weight="800" fill="#0F172A">Physical Axon Cable Biophysics &amp; Unified Dual-Timescale Architecture</text>
+<text x="32" y="57" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="13" fill="#475569">Spatial cable delay/attenuation scaling (Left) coupled with our closed-loop C++20 electrical, chemical, and HFY optimization pipeline (Right)</text>
+<rect x="28" y="76" width="520" height="536" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="46" y="102" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">A. Biophysical Axon Cable Scaling (v = 0.6√d)</text>
+<text x="46" y="120" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11.5" fill="#64748B">Euclidean distance L (μm) and axon diameter d (μm) govern delay and signal decay</text>
+<rect x="92" y="140" width="432" height="194" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="92" y1="334.0" x2="524" y2="334.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="337.5" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">0.0ms</text>
+<line x1="92" y1="287.8" x2="524" y2="287.8" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="291.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">0.5ms</text>
+<line x1="92" y1="241.6" x2="524" y2="241.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="245.1" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">1.0ms</text>
+<line x1="92" y1="195.4" x2="524" y2="195.4" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="198.9" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">1.5ms</text>
+<line x1="92" y1="149.2" x2="524" y2="149.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="152.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">2.0ms</text>
+<path d="M 92.00 318.60 L 111.64 310.90 L 131.27 303.21 L 150.91 295.51 L 170.55 287.81 L 190.18 280.11 L 209.82 272.41 L 229.45 264.71 L 249.09 257.02 L 268.73 249.32 L 288.36 241.62 L 308.00 233.92 L 327.64 226.22 L 347.27 218.52 L 366.91 210.83 L 386.55 203.13 L 406.18 195.43 L 425.82 187.73 L 445.45 180.03 L 465.09 172.33 L 484.73 164.63 L 504.36 156.94 L 524.00 149.24" fill="none" stroke="#E11D48" stroke-width="2.4"/>
+<path d="M 92.00 324.06 L 111.64 319.09 L 131.27 314.12 L 150.91 309.15 L 170.55 304.18 L 190.18 299.21 L 209.82 294.25 L 229.45 289.28 L 249.09 284.31 L 268.73 279.34 L 288.36 274.37 L 308.00 269.40 L 327.64 264.43 L 347.27 259.46 L 366.91 254.49 L 386.55 249.52 L 406.18 244.55 L 425.82 239.58 L 445.45 234.61 L 465.09 229.64 L 484.73 224.68 L 504.36 219.71 L 524.00 214.74" fill="none" stroke="#D97706" stroke-width="2.4"/>
+<path d="M 92.00 326.97 L 111.64 323.46 L 131.27 319.94 L 150.91 316.43 L 170.55 312.92 L 190.18 309.40 L 209.82 305.89 L 229.45 302.38 L 249.09 298.86 L 268.73 295.35 L 288.36 291.83 L 308.00 288.32 L 327.64 284.81 L 347.27 281.29 L 366.91 277.78 L 386.55 274.26 L 406.18 270.75 L 425.82 267.24 L 445.45 263.72 L 465.09 260.21 L 484.73 256.70 L 504.36 253.18 L 524.00 249.67" fill="none" stroke="#2563EB" stroke-width="2.4"/>
+<path d="M 92.00 328.56 L 111.64 325.83 L 131.27 323.11 L 150.91 320.39 L 170.55 317.67 L 190.18 314.95 L 209.82 312.23 L 229.45 309.50 L 249.09 306.78 L 268.73 304.06 L 288.36 301.34 L 308.00 298.62 L 327.64 295.89 L 347.27 293.17 L 366.91 290.45 L 386.55 287.73 L 406.18 285.01 L 425.82 282.29 L 445.45 279.56 L 465.09 276.84 L 484.73 274.12 L 504.36 271.40 L 524.00 268.68" fill="none" stroke="#059669" stroke-width="2.4"/>
+<text x="100" y="156" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Axon Conduction Delay τ = L / (600√d)</text>
+<rect x="102" y="164" width="170" height="70" rx="5" fill="#FFFFFF" fill-opacity="0.93" stroke="#CBD5E1" stroke-width="0.9"/>
+<line x1="110" y1="178" x2="128" y2="178" stroke="#E11D48" stroke-width="2.4"/>
+<text x="134" y="181.5" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0F172A">d=0.25μm (0.30m/s)</text>
+<line x1="110" y1="194" x2="128" y2="194" stroke="#D97706" stroke-width="2.4"/>
+<text x="134" y="197.5" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0F172A">d=0.60μm (0.46m/s)</text>
+<line x1="110" y1="210" x2="128" y2="210" stroke="#2563EB" stroke-width="2.4"/>
+<text x="134" y="213.5" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0F172A">d=1.20μm (0.66m/s)</text>
+<line x1="110" y1="226" x2="128" y2="226" stroke="#059669" stroke-width="2.4"/>
+<text x="134" y="229.5" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0F172A">d=2.00μm (0.85m/s)</text>
+<rect x="92" y="368" width="432" height="196" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="92" y1="554.2" x2="524" y2="554.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="557.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">20%</text>
+<line x1="92" y1="515.0" x2="524" y2="515.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="518.5" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">40%</text>
+<line x1="92" y1="475.8" x2="524" y2="475.8" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="479.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">60%</text>
+<line x1="92" y1="436.6" x2="524" y2="436.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="440.1" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">80%</text>
+<line x1="92" y1="397.4" x2="524" y2="397.4" stroke="#E2E8F0" stroke-width="1"/>
+<text x="84" y="400.9" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">100%</text>
+<path d="M 92.00 415.49 L 111.64 423.90 L 131.27 431.91 L 150.91 439.54 L 170.55 446.81 L 190.18 453.74 L 209.82 460.34 L 229.45 466.63 L 249.09 472.62 L 268.73 478.33 L 288.36 483.76 L 308.00 488.95 L 327.64 493.88 L 347.27 498.58 L 366.91 503.07 L 386.55 507.33 L 406.18 511.40 L 425.82 515.28 L 445.45 518.97 L 465.09 522.49 L 484.73 525.84 L 504.36 529.03 L 524.00 532.07" fill="none" stroke="#E11D48" stroke-width="2.4"/>
+<path d="M 92.00 409.28 L 111.64 414.94 L 131.27 420.43 L 150.91 425.75 L 170.55 430.91 L 190.18 435.91 L 209.82 440.76 L 229.45 445.45 L 249.09 450.00 L 268.73 454.42 L 288.36 458.69 L 308.00 462.84 L 327.64 466.85 L 347.27 470.75 L 366.91 474.52 L 386.55 478.18 L 406.18 481.72 L 425.82 485.16 L 445.45 488.49 L 465.09 491.72 L 484.73 494.85 L 504.36 497.88 L 524.00 500.82" fill="none" stroke="#D97706" stroke-width="2.4"/>
+<path d="M 92.00 405.87 L 111.64 409.97 L 131.27 413.98 L 150.91 417.90 L 170.55 421.74 L 190.18 425.49 L 209.82 429.16 L 229.45 432.75 L 249.09 436.26 L 268.73 439.69 L 288.36 443.05 L 308.00 446.34 L 327.64 449.55 L 347.27 452.70 L 366.91 455.77 L 386.55 458.78 L 406.18 461.72 L 425.82 464.60 L 445.45 467.41 L 465.09 470.17 L 484.73 472.86 L 504.36 475.49 L 524.00 478.07" fill="none" stroke="#2563EB" stroke-width="2.4"/>
+<path d="M 92.00 404.00 L 111.64 407.21 L 131.27 410.37 L 150.91 413.48 L 170.55 416.53 L 190.18 419.53 L 209.82 422.48 L 229.45 425.38 L 249.09 428.23 L 268.73 431.04 L 288.36 433.79 L 308.00 436.50 L 327.64 439.16 L 347.27 441.78 L 366.91 444.35 L 386.55 446.88 L 406.18 449.37 L 425.82 451.81 L 445.45 454.22 L 465.09 456.58 L 484.73 458.90 L 504.36 461.18 L 524.00 463.43" fill="none" stroke="#059669" stroke-width="2.4"/>
+<text x="100" y="384" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Electrotonic Cable Attenuation exp(−L / λ(d))</text>
+<text x="131.3" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">100μm</text>
+<text x="209.8" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">200μm</text>
+<text x="288.4" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">300μm</text>
+<text x="366.9" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">400μm</text>
+<text x="445.5" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">500μm</text>
+<text x="524.0" y="579" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">600μm</text>
+<text x="308.0" y="595" text-anchor="middle" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="600" fill="#0F172A">Euclidean Axon Distance L (μm)</text>
+<rect x="568" y="76" width="604" height="536" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="586" y="102" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">B. Closed-Loop Unified Architecture (C++20 + WebGL)</text>
+<text x="586" y="120" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11.5" fill="#64748B">Multi-rate biophysical loop coupled to Hopfield-Fenchel-Young energy optimization</text>
+<rect x="604" y="148" width="532" height="118" rx="10" fill="#2563EB" fill-opacity="0.06" stroke="#2563EB" stroke-width="2"/>
+<rect x="604" y="148" width="532" height="30" rx="8" fill="#2563EB"/>
+<text x="618" y="168" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">1. Fast Electrical &amp; Cable Loop  (Δt = 0.01 ms | 100 kHz)</text>
+<text x="618" y="200" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• SoA Izhikevich ODEs (AVX2 / OpenMP SIMD) + O(1) Circular Delay Ring Buffer</text>
+<text x="618" y="222" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Applies external waveforms (Pulse, DC, Poisson, Sine) &amp; delayed axon weights</text>
+<text x="618" y="244" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Detects spikes (v ≥ 30 mV) → resets (v←c, u←u+d) &amp; triggers chemical release</text>
+<rect x="604" y="304" width="532" height="126" rx="10" fill="#7C3AED" fill-opacity="0.06" stroke="#7C3AED" stroke-width="2"/>
+<rect x="604" y="304" width="532" height="30" rx="8" fill="#7C3AED"/>
+<text x="618" y="324" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">2. Slow Chemical &amp; Goldman-Hodgkin-Katz Loop  (Δt_chem = 0.50 ms)</text>
+<text x="618" y="356" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Updates local transmitter clearance (τ_clear) &amp; Hill receptor saturation gain</text>
+<text x="618" y="378" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Tracks glucose C_glc(t) consumption vs. recovery &amp; metabolic gate [0..1]</text>
+<text x="618" y="400" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Evolves [Na+]_in, [K+]_out, P_K/P_Na/P_Cl via Na+/K+-ATPase → E_rest(t) → θ_i(t)</text>
+<rect x="604" y="468" width="532" height="120" rx="10" fill="#059669" fill-opacity="0.06" stroke="#059669" stroke-width="2"/>
+<rect x="604" y="468" width="532" height="30" rx="8" fill="#059669"/>
+<text x="618" y="488" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">3. Hopfield-Fenchel-Young (HFY) Active-State Optimizer</text>
+<text x="618" y="520" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Bins activity (σ_i ∈ {0,1}) &amp; computes pairwise Hebbian matrix w_ij^Hebb</text>
+<text x="618" y="542" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Evaluates all 2^N − 1 active states (excluding [0,…,0]) via ΔE_HFY &lt; 0</text>
+<text x="618" y="564" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" fill="#0F172A">• Adapts synaptic weights w_ij toward deeper, energy-minimal active attractors</text>
+<line x1="668" y1="266" x2="668" y2="298" stroke="#2563EB" stroke-width="2.6"/>
+<polygon points="668,304 662,294 674,294" fill="#2563EB"/>
+<text x="678" y="289" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" font-weight="700" fill="#2563EB">Spikes: −ΔGlc, +ΔNa⁺, +ΔK⁺</text>
+<line x1="1040" y1="304" x2="1040" y2="272" stroke="#7C3AED" stroke-width="2.6"/>
+<polygon points="1040,266 1034,276 1046,276" fill="#7C3AED"/>
+<text x="1030" y="289" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" font-weight="700" fill="#7C3AED">Gate_met, E_rest(t)</text>
+<line x1="828" y1="430" x2="828" y2="462" stroke="#7C3AED" stroke-width="2.6"/>
+<polygon points="828,468 822,458 834,458" fill="#7C3AED"/>
+<text x="840" y="453" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" font-weight="700" fill="#7C3AED">Dynamic θ_i(t) &amp; C_glc(t)</text>
+<path d="M 1136 528 L 1152 528 L 1152 206 L 1142 206" fill="none" stroke="#059669" stroke-width="2.5"/>
+<polygon points="1136,206 1146,200 1146,212" fill="#059669"/>
+<text x="1146" y="371" transform="rotate(-90 1146 371)" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" font-weight="700" fill="#059669">Updated Weights w_ij</text>
+</svg>

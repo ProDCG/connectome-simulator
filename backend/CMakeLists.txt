@@ -87,5 +87,16 @@ target_link_libraries(test_core PRIVATE
     neuro_core
 )
 
+# -------------------------------------------------------------
+# Paper & Presentation Data Exporter
+# -------------------------------------------------------------
+add_executable(export_paper_data
+    tools/export_paper_data.cpp
+)
+
+target_link_libraries(export_paper_data PRIVATE
+    neuro_core
+)
+
 enable_testing()
 add_test(NAME CoreSimulationTests COMMAND test_core)

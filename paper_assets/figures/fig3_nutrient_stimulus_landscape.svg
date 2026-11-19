@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+<rect width="1200" height="680" fill="#F8FAFC"/>
+<defs>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+<feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+</filter>
+</defs>
+<text x="32" y="34" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="22" font-weight="800" fill="#0F172A">Nutrient Saturation (Glucose) × Electrical Stimulation Phase Diagram</text>
+<text x="32" y="57" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="13" fill="#475569">42-point C++20 OpenMP sweep on the 4-neuron microcircuit showing metabolic block (&lt;20% Glc), Goldman θ_i recovery, and energy relaxation</text>
+<rect x="28" y="76" width="580" height="578" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="46" y="102" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">A. 2D Sweep Heatmap: Mean HFY Energy E_HFY</text>
+<text x="46" y="120" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11.5" fill="#64748B">Rows: Stimulus I_ext (pA) • Cols: Nutrient Saturation C_glc (%)</text>
+<text x="136.6" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">10%</text>
+<text x="205.7" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">25%</text>
+<text x="274.9" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">40%</text>
+<text x="344.0" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">55%</text>
+<text x="413.1" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">70%</text>
+<text x="482.3" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">85%</text>
+<text x="551.4" y="146" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">100%</text>
+<text x="92" y="192.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">50 pA</text>
+<rect x="104.0" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(16,185,129)" fill-opacity="0.88"/>
+<text x="136.6" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">-0.31</text>
+<text x="136.6" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">6 Hz</text>
+<rect x="173.1" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(244,150,15)" fill-opacity="0.88"/>
+<text x="205.7" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">3.06</text>
+<text x="205.7" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">69 Hz</text>
+<rect x="242.3" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(170,167,50)" fill-opacity="0.88"/>
+<text x="274.9" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.79</text>
+<text x="274.9" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">125 Hz</text>
+<rect x="311.4" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(117,173,77)" fill-opacity="0.88"/>
+<text x="344.0" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">1.06</text>
+<text x="344.0" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">169 Hz</text>
+<rect x="380.6" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(106,174,83)" fill-opacity="0.88"/>
+<text x="413.1" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.92</text>
+<text x="413.1" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">169 Hz</text>
+<rect x="449.7" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(77,178,97)" fill-opacity="0.88"/>
+<text x="482.3" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.52</text>
+<text x="482.3" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">169 Hz</text>
+<rect x="518.9" y="158.0" width="65.1" height="60.0" rx="6" fill="rgb(37,182,118)" fill-opacity="0.88"/>
+<text x="551.4" y="186.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">-0.02</text>
+<text x="551.4" y="201.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">169 Hz</text>
+<text x="92" y="256.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">40 pA</text>
+<rect x="104.0" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(53,181,110)" fill-opacity="0.88"/>
+<text x="136.6" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.19</text>
+<text x="136.6" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">6 Hz</text>
+<rect x="173.1" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(239,122,28)" fill-opacity="0.88"/>
+<text x="205.7" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">3.87</text>
+<text x="205.7" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">56 Hz</text>
+<rect x="242.3" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(217,161,25)" fill-opacity="0.88"/>
+<text x="274.9" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.43</text>
+<text x="274.9" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">119 Hz</text>
+<rect x="311.4" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(194,164,37)" fill-opacity="0.88"/>
+<text x="344.0" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.12</text>
+<text x="344.0" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">131 Hz</text>
+<rect x="380.6" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(169,167,50)" fill-opacity="0.88"/>
+<text x="413.1" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.78</text>
+<text x="413.1" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">131 Hz</text>
+<rect x="449.7" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(130,172,70)" fill-opacity="0.88"/>
+<text x="482.3" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">1.25</text>
+<text x="482.3" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">131 Hz</text>
+<rect x="518.9" y="222.0" width="65.1" height="60.0" rx="6" fill="rgb(82,177,95)" fill-opacity="0.88"/>
+<text x="551.4" y="250.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.60</text>
+<text x="551.4" y="265.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">131 Hz</text>
+<text x="92" y="320.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">30 pA</text>
+<rect x="104.0" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(90,176,91)" fill-opacity="0.88"/>
+<text x="136.6" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.69</text>
+<text x="136.6" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">6 Hz</text>
+<rect x="173.1" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(237,107,35)" fill-opacity="0.88"/>
+<text x="205.7" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">4.33</text>
+<text x="205.7" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">62 Hz</text>
+<rect x="242.3" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(242,136,21)" fill-opacity="0.88"/>
+<text x="274.9" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">3.46</text>
+<text x="274.9" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">94 Hz</text>
+<rect x="311.4" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(243,147,16)" fill-opacity="0.88"/>
+<text x="344.0" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">3.13</text>
+<text x="344.0" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">94 Hz</text>
+<rect x="380.6" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(229,160,19)" fill-opacity="0.88"/>
+<text x="413.1" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.60</text>
+<text x="413.1" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">94 Hz</text>
+<rect x="449.7" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(181,166,44)" fill-opacity="0.88"/>
+<text x="482.3" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.95</text>
+<text x="482.3" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">94 Hz</text>
+<rect x="518.9" y="286.0" width="65.1" height="60.0" rx="6" fill="rgb(127,172,72)" fill-opacity="0.88"/>
+<text x="551.4" y="314.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">1.21</text>
+<text x="551.4" y="329.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">94 Hz</text>
+<text x="92" y="384.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">20 pA</text>
+<rect x="104.0" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(144,170,63)" fill-opacity="0.88"/>
+<text x="136.6" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.44</text>
+<text x="136.6" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="173.1" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(228,47,63)" fill-opacity="0.88"/>
+<text x="205.7" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">6.10</text>
+<text x="205.7" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">56 Hz</text>
+<rect x="242.3" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(236,101,38)" fill-opacity="0.88"/>
+<text x="274.9" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">4.50</text>
+<text x="274.9" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">62 Hz</text>
+<rect x="311.4" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(239,120,29)" fill-opacity="0.88"/>
+<text x="344.0" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">3.95</text>
+<text x="344.0" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">62 Hz</text>
+<rect x="380.6" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(243,142,19)" fill-opacity="0.88"/>
+<text x="413.1" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">3.29</text>
+<text x="413.1" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">62 Hz</text>
+<rect x="449.7" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(225,160,21)" fill-opacity="0.88"/>
+<text x="482.3" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.54</text>
+<text x="482.3" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">62 Hz</text>
+<rect x="518.9" y="350.0" width="65.1" height="60.0" rx="6" fill="rgb(167,167,51)" fill-opacity="0.88"/>
+<text x="551.4" y="378.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.75</text>
+<text x="551.4" y="393.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">62 Hz</text>
+<text x="92" y="448.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">10 pA</text>
+<rect x="104.0" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(181,166,44)" fill-opacity="0.88"/>
+<text x="136.6" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.94</text>
+<text x="136.6" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="173.1" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(225,29,72)" fill-opacity="0.88"/>
+<text x="205.7" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">6.64</text>
+<text x="205.7" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">44 Hz</text>
+<rect x="242.3" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(229,53,61)" fill-opacity="0.88"/>
+<text x="274.9" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">5.93</text>
+<text x="274.9" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">50 Hz</text>
+<rect x="311.4" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(232,75,50)" fill-opacity="0.88"/>
+<text x="344.0" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">5.28</text>
+<text x="344.0" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">50 Hz</text>
+<rect x="380.6" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(236,101,38)" fill-opacity="0.88"/>
+<text x="413.1" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">4.52</text>
+<text x="413.1" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">50 Hz</text>
+<rect x="449.7" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(240,127,26)" fill-opacity="0.88"/>
+<text x="482.3" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">3.73</text>
+<text x="482.3" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">50 Hz</text>
+<rect x="518.9" y="414.0" width="65.1" height="60.0" rx="6" fill="rgb(245,156,12)" fill-opacity="0.88"/>
+<text x="551.4" y="442.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.88</text>
+<text x="551.4" y="457.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">50 Hz</text>
+<text x="92" y="512.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#0F172A">0 pA</text>
+<rect x="104.0" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(218,161,25)" fill-opacity="0.88"/>
+<text x="136.6" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.45</text>
+<text x="136.6" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="173.1" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(194,164,37)" fill-opacity="0.88"/>
+<text x="205.7" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">2.13</text>
+<text x="205.7" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="242.3" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(171,167,49)" fill-opacity="0.88"/>
+<text x="274.9" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.80</text>
+<text x="274.9" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="311.4" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(147,170,61)" fill-opacity="0.88"/>
+<text x="344.0" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#0F172A">1.48</text>
+<text x="344.0" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#0F172A">0 Hz</text>
+<rect x="380.6" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(124,172,73)" fill-opacity="0.88"/>
+<text x="413.1" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">1.16</text>
+<text x="413.1" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">0 Hz</text>
+<rect x="449.7" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(100,175,86)" fill-opacity="0.88"/>
+<text x="482.3" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.84</text>
+<text x="482.3" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">0 Hz</text>
+<rect x="518.9" y="478.0" width="65.1" height="60.0" rx="6" fill="rgb(77,178,98)" fill-opacity="0.88"/>
+<text x="551.4" y="506.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="800" fill="#FFFFFF">0.52</text>
+<text x="551.4" y="521.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="8.5" fill="#FFFFFF">0 Hz</text>
+<rect x="102" y="156" width="69.14285714285714" height="384" rx="6" fill="none" stroke="#E11D48" stroke-width="2.4" stroke-dasharray="5 3"/>
+<rect x="516.8571428571429" y="156" width="69.14285714285714" height="384" rx="6" fill="none" stroke="#059669" stroke-width="2.4"/>
+<text x="344.0" y="562" text-anchor="middle" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Glucose / Nutrient Saturation C_glc (%)</text>
+<rect x="44" y="576" width="548" height="64" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="54" y="595" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.6" font-weight="700" fill="#E11D48">• Red Dashed (10% Glc): Metabolic block zone (0–6 Hz, θ ≈ 1.82–1.86; only input neuron active).</text>
+<text x="54" y="611" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.6" font-weight="700" fill="#059669">• Green Box (100% Glc): Optimal active zone (up to 168.8 Hz while E_HFY reaches −0.02).</text>
+<text x="54" y="627" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.6" fill="#475569">• Across active regimes (25% → 100% Glc), higher glucose reliably reduces HFY energy.</text>
+<rect x="626" y="76" width="546" height="278" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="644" y="102" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">B. HFY Energy Over Time Across Nutrient Regimes</text>
+<text x="644" y="120" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11.5" fill="#64748B">Relaxation from initial transient toward steady-state regime floor (0–120 ms)</text>
+<rect x="688" y="140" width="460" height="170" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="688" y1="302.6" x2="1148" y2="302.6" stroke="#E2E8F0" stroke-width="1"/>
+<text x="680" y="306.1" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">0.0</text>
+<line x1="688" y1="269.4" x2="1148" y2="269.4" stroke="#E2E8F0" stroke-width="1"/>
+<text x="680" y="272.9" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">2.0</text>
+<line x1="688" y1="236.2" x2="1148" y2="236.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="680" y="239.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">4.0</text>
+<line x1="688" y1="203.0" x2="1148" y2="203.0" stroke="#E2E8F0" stroke-width="1"/>
+<text x="680" y="206.5" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">6.0</text>
+<line x1="688" y1="169.8" x2="1148" y2="169.8" stroke="#E2E8F0" stroke-width="1"/>
+<text x="680" y="173.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">8.0</text>
+<path d="M 688.00 249.47 L 745.50 269.49 L 803.00 282.01 L 860.50 289.85 L 918.00 294.76 L 975.50 297.83 L 1033.00 299.75 L 1090.50 300.95 L 1148.00 301.70" fill="none" stroke="#059669" stroke-width="2.5"/>
+<circle cx="1148.0" cy="301.7" r="4" fill="#059669"/>
+<text x="1142.0" y="295.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9" font-weight="700" fill="#059669">-0.02</text>
+<path d="M 688.00 249.47 L 745.50 261.86 L 803.00 269.62 L 860.50 274.47 L 918.00 277.50 L 975.50 279.40 L 1033.00 280.59 L 1090.50 281.34 L 1148.00 281.80" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+<circle cx="1148.0" cy="281.8" r="4" fill="#2563EB"/>
+<text x="1142.0" y="275.8" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9" font-weight="700" fill="#2563EB">1.21</text>
+<path d="M 688.00 207.08 L 745.50 218.26 L 803.00 225.26 L 860.50 229.64 L 918.00 232.38 L 975.50 234.09 L 1033.00 235.16 L 1090.50 235.84 L 1148.00 236.26" fill="none" stroke="#D97706" stroke-width="2.5"/>
+<circle cx="1148.0" cy="236.3" r="4" fill="#D97706"/>
+<text x="1142.0" y="230.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9" font-weight="700" fill="#D97706">3.95</text>
+<path d="M 688.00 171.54 L 745.50 182.72 L 803.00 189.72 L 860.50 194.10 L 918.00 196.84 L 975.50 198.55 L 1033.00 199.62 L 1090.50 200.30 L 1148.00 200.72" fill="none" stroke="#E11D48" stroke-width="2.5"/>
+<circle cx="1148.0" cy="200.7" r="4" fill="#E11D48"/>
+<text x="1142.0" y="194.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9" font-weight="700" fill="#E11D48">6.10</text>
+<text x="688.0" y="325" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">0ms</text>
+<text x="803.0" y="325" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">30ms</text>
+<text x="918.0" y="325" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">60ms</text>
+<text x="1033.0" y="325" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">90ms</text>
+<text x="1148.0" y="325" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">120ms</text>
+<text x="918.0" y="341" text-anchor="middle" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="600" fill="#0F172A">Time t (ms)</text>
+<rect x="694" y="145" width="448" height="32" rx="5" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="0.9"/>
+<line x1="702" y1="156" x2="720" y2="156" stroke="#059669" stroke-width="2.4"/>
+<text x="725" y="159.5" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="600" fill="#0F172A">100% Glc, 50 pA</text>
+<line x1="927" y1="156" x2="945" y2="156" stroke="#2563EB" stroke-width="2.4"/>
+<text x="950" y="159.5" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="600" fill="#0F172A">100% Glc, 30 pA</text>
+<line x1="702" y1="170" x2="720" y2="170" stroke="#D97706" stroke-width="2.4"/>
+<text x="725" y="173.5" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="600" fill="#0F172A">55% Glc, 20 pA</text>
+<line x1="927" y1="170" x2="945" y2="170" stroke="#E11D48" stroke-width="2.4"/>
+<text x="950" y="173.5" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="600" fill="#0F172A">25% Glc (Low Fuel), 20 pA</text>
+<rect x="626" y="372" width="546" height="282" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#shadow)"/>
+<text x="644" y="398" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">C. Goldman Threshold θ_i &amp; Firing Rate vs. Glucose</text>
+<text x="644" y="416" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11.5" fill="#64748B">Nutrient recovery lowers firing barriers (θ_i) and restores network throughput</text>
+<line x1="684" y1="437" x2="702" y2="437" stroke="#7C3AED" stroke-width="2.5"/>
+<text x="706" y="440" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="700" fill="#7C3AED">θ_i (Left)</text>
+<line x1="780" y1="437" x2="798" y2="437" stroke="#059669" stroke-width="2.5"/>
+<text x="802" y="440" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="700" fill="#059669">Rate 50pA (Right)</text>
+<line x1="920" y1="437" x2="938" y2="437" stroke="#0891B2" stroke-width="2.2" stroke-dasharray="4 2"/>
+<text x="942" y="440" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="9.2" font-weight="700" fill="#0891B2">Rate 30pA (Right)</text>
+<rect x="684" y="450" width="430" height="160" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="684" y1="583.3" x2="1114" y2="583.3" stroke="#E2E8F0" stroke-width="1"/>
+<text x="676" y="586.8" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#7C3AED">1.2</text>
+<line x1="684" y1="547.8" x2="1114" y2="547.8" stroke="#E2E8F0" stroke-width="1"/>
+<text x="676" y="551.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#7C3AED">1.4</text>
+<line x1="684" y1="512.2" x2="1114" y2="512.2" stroke="#E2E8F0" stroke-width="1"/>
+<text x="676" y="515.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#7C3AED">1.6</text>
+<line x1="684" y1="476.7" x2="1114" y2="476.7" stroke="#E2E8F0" stroke-width="1"/>
+<text x="676" y="480.2" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#7C3AED">1.8</text>
+<text x="1122" y="613.5" text-anchor="start" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0891B2">0Hz</text>
+<text x="1122" y="571.4" text-anchor="start" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0891B2">50Hz</text>
+<text x="1122" y="529.3" text-anchor="start" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0891B2">100Hz</text>
+<text x="1122" y="487.2" text-anchor="start" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#0891B2">150Hz</text>
+<path d="M 684.00 471.59 L 755.67 522.16 L 827.33 552.61 L 899.00 554.18 L 970.67 559.22 L 1042.33 566.99 L 1114.00 576.89" fill="none" stroke="#7C3AED" stroke-width="2.6"/>
+<path d="M 684.00 604.74 L 755.67 557.37 L 827.33 531.05 L 899.00 531.05 L 970.67 531.05 L 1042.33 531.05 L 1114.00 531.05" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-dasharray="5 3"/>
+<path d="M 684.00 604.74 L 755.67 552.11 L 827.33 504.74 L 899.00 467.89 L 970.67 467.89 L 1042.33 467.89 L 1114.00 467.89" fill="none" stroke="#059669" stroke-width="2.5"/>
+<circle cx="684.0" cy="471.6" r="4" fill="#7C3AED"/>
+<circle cx="684.0" cy="604.7" r="3.5" fill="#0891B2"/>
+<circle cx="684.0" cy="604.7" r="4" fill="#059669"/>
+<circle cx="755.7" cy="522.2" r="4" fill="#7C3AED"/>
+<circle cx="755.7" cy="557.4" r="3.5" fill="#0891B2"/>
+<circle cx="755.7" cy="552.1" r="4" fill="#059669"/>
+<circle cx="827.3" cy="552.6" r="4" fill="#7C3AED"/>
+<circle cx="827.3" cy="531.1" r="3.5" fill="#0891B2"/>
+<circle cx="827.3" cy="504.7" r="4" fill="#059669"/>
+<circle cx="899.0" cy="554.2" r="4" fill="#7C3AED"/>
+<circle cx="899.0" cy="531.1" r="3.5" fill="#0891B2"/>
+<circle cx="899.0" cy="467.9" r="4" fill="#059669"/>
+<circle cx="970.7" cy="559.2" r="4" fill="#7C3AED"/>
+<circle cx="970.7" cy="531.1" r="3.5" fill="#0891B2"/>
+<circle cx="970.7" cy="467.9" r="4" fill="#059669"/>
+<circle cx="1042.3" cy="567.0" r="4" fill="#7C3AED"/>
+<circle cx="1042.3" cy="531.1" r="3.5" fill="#0891B2"/>
+<circle cx="1042.3" cy="467.9" r="4" fill="#059669"/>
+<circle cx="1114.0" cy="576.9" r="4" fill="#7C3AED"/>
+<circle cx="1114.0" cy="531.1" r="3.5" fill="#0891B2"/>
+<circle cx="1114.0" cy="467.9" r="4" fill="#059669"/>
+<text x="684.0" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">10%</text>
+<text x="755.7" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">25%</text>
+<text x="827.3" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">40%</text>
+<text x="899.0" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">55%</text>
+<text x="970.7" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">70%</text>
+<text x="1042.3" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">85%</text>
+<text x="1114.0" y="625" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="9.5" fill="#475569">100%</text>
+<text x="899.0" y="641" text-anchor="middle" font-family="Cantarell, DejaVu Sans, sans-serif" font-size="11" font-weight="600" fill="#0F172A">Glucose Saturation C_glc (%)</text>
+</svg>
