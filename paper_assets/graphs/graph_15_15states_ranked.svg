@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 580" width="760" height="580">
+<rect width="760" height="580" fill="#FFFFFF"/>
+<text x="380.0" y="30" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="16" font-weight="700" fill="#0F172A">All 2⁴ − 1 = 15 Active States Ranked by HFY Energy (Epoch 3)</text>
+<line x1="183.5" y1="54" x2="183.5" y2="524" stroke="#334155" stroke-width="1.4"/>
+<text x="183.5" y="542" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.0</text>
+<line x1="306.8" y1="54" x2="306.8" y2="524" stroke="#E2E8F0" stroke-width="1"/>
+<text x="306.8" y="542" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">1.0</text>
+<line x1="430.0" y1="54" x2="430.0" y2="524" stroke="#E2E8F0" stroke-width="1"/>
+<text x="430.0" y="542" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">2.0</text>
+<line x1="553.2" y1="54" x2="553.2" y2="524" stroke="#E2E8F0" stroke-width="1"/>
+<text x="553.2" y="542" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">3.0</text>
+<rect x="112" y="54" width="498" height="470" fill="none" stroke="#334155" stroke-width="1.4"/>
+<text x="361.0" y="564" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">HFY Energy E_HFY</text>
+<rect x="149.0" y="57.0" width="34.6" height="25.3" rx="3" fill="#059669" fill-opacity="0.92"/>
+<text x="102" y="73.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="700" fill="#059669">[1,0,0,0]</text>
+<text x="620" y="73.7" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="700" fill="#059669">E=-0.281 (Min, 33.3%)</text>
+<rect x="183.5" y="88.3" width="168.0" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="105.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,1,0,0]</text>
+<text x="620" y="105.0" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.363</text>
+<rect x="183.5" y="119.7" width="180.8" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="136.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,1,0,0]</text>
+<text x="620" y="136.3" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.467</text>
+<rect x="183.5" y="151.0" width="181.8" height="25.3" rx="3" fill="#2563EB" fill-opacity="0.92"/>
+<text x="102" y="167.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,0,0,1]</text>
+<text x="620" y="167.7" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="700" fill="#2563EB">E=+1.475 (Attr, 13.3%)</text>
+<rect x="183.5" y="182.3" width="183.1" height="25.3" rx="3" fill="#2563EB" fill-opacity="0.92"/>
+<text x="102" y="199.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,0,1,0]</text>
+<text x="620" y="199.0" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="700" fill="#2563EB">E=+1.486 (Attr, 26.7%)</text>
+<rect x="183.5" y="213.7" width="193.3" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="230.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,0,0,1]</text>
+<text x="620" y="230.3" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.569</text>
+<rect x="183.5" y="245.0" width="214.7" height="25.3" rx="3" fill="#2563EB" fill-opacity="0.92"/>
+<text x="102" y="261.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,1,1,1]</text>
+<text x="620" y="261.7" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="700" fill="#2563EB">E=+1.742 (Attr, 26.7%)</text>
+<rect x="183.5" y="276.3" width="224.3" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="293.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,0,1,0]</text>
+<text x="620" y="293.0" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.820</text>
+<rect x="183.5" y="307.7" width="229.8" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="324.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,1,0,1]</text>
+<text x="620" y="324.3" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.865</text>
+<rect x="183.5" y="339.0" width="233.9" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="355.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,1,1,1]</text>
+<text x="620" y="355.7" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.898</text>
+<rect x="183.5" y="370.3" width="241.5" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="387.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,1,0,1]</text>
+<text x="620" y="387.0" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.960</text>
+<rect x="183.5" y="401.7" width="243.6" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="418.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,1,1,0]</text>
+<text x="620" y="418.3" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+1.977</text>
+<rect x="183.5" y="433.0" width="261.6" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="449.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,1,1,0]</text>
+<text x="620" y="449.7" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+2.123</text>
+<rect x="183.5" y="464.3" width="347.2" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="481.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[0,0,1,1]</text>
+<text x="620" y="481.0" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+2.817</text>
+<rect x="183.5" y="495.7" width="389.5" height="25.3" rx="3" fill="#94A3B8" fill-opacity="0.7"/>
+<text x="102" y="512.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" font-weight="500" fill="#0F172A">[1,0,1,1]</text>
+<text x="620" y="512.3" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="10.5" font-weight="400" fill="#475569">E=+3.161</text>
+</svg>

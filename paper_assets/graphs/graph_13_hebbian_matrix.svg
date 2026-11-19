@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="560" height="520">
+<rect width="560" height="520" fill="#FFFFFF"/>
+<text x="280.0" y="30" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="16" font-weight="700" fill="#0F172A">4-Neuron Pairwise Hebbian Correlation Matrix (w_ij)</text>
+<text x="160.0" y="66" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#1</text>
+<text x="101" y="128.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#1</text>
+<rect x="118.0" y="81.0" width="84.0" height="84.0" rx="6" fill="#E2E8F0"/>
+<text x="160.0" y="128.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" fill="#475569">—</text>
+<rect x="208.0" y="81.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="250.0" y="128.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<rect x="298.0" y="81.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="340.0" y="128.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<rect x="388.0" y="81.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="430.0" y="128.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<text x="250.0" y="66" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#2</text>
+<text x="101" y="218.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#2</text>
+<rect x="118.0" y="171.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="160.0" y="218.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<rect x="208.0" y="171.0" width="84.0" height="84.0" rx="6" fill="#E2E8F0"/>
+<text x="250.0" y="218.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" fill="#475569">—</text>
+<rect x="298.0" y="171.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="340.0" y="218.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<rect x="388.0" y="171.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="430.0" y="218.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<text x="340.0" y="66" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#3</text>
+<text x="101" y="308.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#3</text>
+<rect x="118.0" y="261.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="160.0" y="308.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<rect x="208.0" y="261.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="250.0" y="308.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<rect x="298.0" y="261.0" width="84.0" height="84.0" rx="6" fill="#E2E8F0"/>
+<text x="340.0" y="308.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" fill="#475569">—</text>
+<rect x="388.0" y="261.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="430.0" y="308.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<text x="430.0" y="66" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#4</text>
+<text x="101" y="398.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" fill="#0F172A">#4</text>
+<rect x="118.0" y="351.0" width="84.0" height="84.0" rx="6" fill="rgb(242,154,172)"/>
+<text x="160.0" y="398.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">-0.50</text>
+<rect x="208.0" y="351.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="250.0" y="398.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<rect x="298.0" y="351.0" width="84.0" height="84.0" rx="6" fill="rgb(16,185,129)"/>
+<text x="340.0" y="398.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">+1.00</text>
+<rect x="388.0" y="351.0" width="84.0" height="84.0" rx="6" fill="#E2E8F0"/>
+<text x="430.0" y="398.0" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="14" fill="#475569">—</text>
+<text x="295.0" y="472" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Postsynaptic Neuron j</text>
+<text x="42" y="258.0" transform="rotate(-90 42 258.0)" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Presynaptic Neuron i</text>
+</svg>

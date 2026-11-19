@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 480" width="740" height="480">
+<rect width="740" height="480" fill="#FFFFFF"/>
+<text x="370.0" y="30" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Axon Conduction Delay τ vs. Distance L</text>
+<line x1="82" y1="418.0" x2="710" y2="418.0" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="78" y1="418.0" x2="82" y2="418.0" stroke="#334155" stroke-width="1.2"/>
+<text x="74" y="422.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.0</text>
+<line x1="82" y1="331.3" x2="710" y2="331.3" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="78" y1="331.3" x2="82" y2="331.3" stroke="#334155" stroke-width="1.2"/>
+<text x="74" y="335.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">0.5</text>
+<line x1="82" y1="244.7" x2="710" y2="244.7" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="78" y1="244.7" x2="82" y2="244.7" stroke="#334155" stroke-width="1.2"/>
+<text x="74" y="248.7" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">1.0</text>
+<line x1="82" y1="158.0" x2="710" y2="158.0" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="78" y1="158.0" x2="82" y2="158.0" stroke="#334155" stroke-width="1.2"/>
+<text x="74" y="162.0" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">1.5</text>
+<line x1="82" y1="71.3" x2="710" y2="71.3" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="78" y1="71.3" x2="82" y2="71.3" stroke="#334155" stroke-width="1.2"/>
+<text x="74" y="75.3" text-anchor="end" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">2.0</text>
+<line x1="139.1" y1="54" x2="139.1" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="139.1" y1="418" x2="139.1" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="139.1" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">100</text>
+<line x1="253.3" y1="54" x2="253.3" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="253.3" y1="418" x2="253.3" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="253.3" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">200</text>
+<line x1="367.5" y1="54" x2="367.5" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="367.5" y1="418" x2="367.5" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="367.5" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">300</text>
+<line x1="481.6" y1="54" x2="481.6" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="481.6" y1="418" x2="481.6" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="481.6" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">400</text>
+<line x1="595.8" y1="54" x2="595.8" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="595.8" y1="418" x2="595.8" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="595.8" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">500</text>
+<line x1="710.0" y1="54" x2="710.0" y2="418" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="710.0" y1="418" x2="710.0" y2="422" stroke="#334155" stroke-width="1.2"/>
+<text x="710.0" y="436" text-anchor="middle" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#475569">600</text>
+<rect x="82" y="54" width="628" height="364" fill="none" stroke="#334155" stroke-width="1.4"/>
+<text x="396.0" y="458" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Euclidean Axon Distance L (μm)</text>
+<text x="22" y="236.0" transform="rotate(-90 22 236.0)" text-anchor="middle" font-family="DejaVu Sans, Cantarell, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Conduction Delay τ (ms)</text>
+<path d="M 82.00 389.11 L 110.55 374.67 L 139.09 360.22 L 167.64 345.78 L 196.18 331.33 L 224.73 316.89 L 253.27 302.44 L 281.82 288.00 L 310.36 273.56 L 338.91 259.11 L 367.45 244.67 L 396.00 230.22 L 424.55 215.78 L 453.09 201.33 L 481.64 186.89 L 510.18 172.44 L 538.73 158.00 L 567.27 143.56 L 595.82 129.11 L 624.36 114.67 L 652.91 100.22 L 681.45 85.78 L 710.00 71.33" fill="none" stroke="#E11D48" stroke-width="2.8"/>
+<path d="M 82.00 399.35 L 110.55 390.03 L 139.09 380.70 L 167.64 371.38 L 196.18 362.06 L 224.73 352.73 L 253.27 343.41 L 281.82 334.09 L 310.36 324.76 L 338.91 315.44 L 367.45 306.11 L 396.00 296.79 L 424.55 287.47 L 453.09 278.14 L 481.64 268.82 L 510.18 259.49 L 538.73 250.17 L 567.27 240.85 L 595.82 231.52 L 624.36 222.20 L 652.91 212.88 L 681.45 203.55 L 710.00 194.23" fill="none" stroke="#D97706" stroke-width="2.8"/>
+<path d="M 82.00 404.81 L 110.55 398.22 L 139.09 391.63 L 167.64 385.04 L 196.18 378.44 L 224.73 371.85 L 253.27 365.26 L 281.82 358.66 L 310.36 352.07 L 338.91 345.48 L 367.45 338.88 L 396.00 332.29 L 424.55 325.70 L 453.09 319.11 L 481.64 312.51 L 510.18 305.92 L 538.73 299.33 L 567.27 292.73 L 595.82 286.14 L 624.36 279.55 L 652.91 272.95 L 681.45 266.36 L 710.00 259.77" fill="none" stroke="#2563EB" stroke-width="2.8"/>
+<path d="M 82.00 407.79 L 110.55 402.68 L 139.09 397.57 L 167.64 392.47 L 196.18 387.36 L 224.73 382.25 L 253.27 377.14 L 281.82 372.04 L 310.36 366.93 L 338.91 361.82 L 367.45 356.72 L 396.00 351.61 L 424.55 346.50 L 453.09 341.40 L 481.64 336.29 L 510.18 331.18 L 538.73 326.08 L 567.27 320.97 L 595.82 315.86 L 624.36 310.76 L 652.91 305.65 L 681.45 300.54 L 710.00 295.43" fill="none" stroke="#059669" stroke-width="2.8"/>
+<rect x="98" y="68" width="215" height="78" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="108" y1="85" x2="132" y2="85" stroke="#E11D48" stroke-width="2.8"/>
+<text x="140" y="89" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#0F172A">d=0.25μm (0.30m/s)</text>
+<line x1="108" y1="103" x2="132" y2="103" stroke="#D97706" stroke-width="2.8"/>
+<text x="140" y="107" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#0F172A">d=0.60μm (0.46m/s)</text>
+<line x1="108" y1="121" x2="132" y2="121" stroke="#2563EB" stroke-width="2.8"/>
+<text x="140" y="125" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#0F172A">d=1.20μm (0.66m/s)</text>
+<line x1="108" y1="139" x2="132" y2="139" stroke="#059669" stroke-width="2.8"/>
+<text x="140" y="143" font-family="Source Code Pro, DejaVu Sans Mono, monospace" font-size="11" fill="#0F172A">d=2.00μm (0.85m/s)</text>
+</svg>
