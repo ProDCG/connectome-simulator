@@ -1,8 +1,6 @@
 # Neuro Circuit Studio
 
-Biophysical connectome simulator.
-
---
+Biophysical connectome simulator for a capstone class.
 
 ## 1. Quickstart & Running the Suite
 
@@ -11,7 +9,7 @@ Biophysical connectome simulator.
 - `CMake >= 3.24`
 - `Node.js >= 18` and `npm`
 
-### Step 1: Build & Run the C++ Simulation Daemon
+### Step 1: Running the Simulation Daemon
 ```bash
 cd backend
 cmake -B build -S .
@@ -24,7 +22,7 @@ cmake --build build -j$(nproc)
 ./build/neuro_daemon --port 8080
 ```
 
-### Step 2: Start the Interactive Web Studio
+### Step 2: Starting Web Playground
 In a separate terminal:
 ```bash
 cd frontend
@@ -50,30 +48,3 @@ Open **`http://localhost:3000`** in your browser.
 | **Export / Import** | Header buttons | Save and load `.circuit.json` schematic files |
 
 ---
-
-## 3. Circuit File Format (`.circuit.json`)
-
-```json
-{
-  "version": "1.0.0",
-  "name": "Oscillator Circuit",
-  "nodes": [
-    {
-      "id": 1,
-      "type": "Excitatory",
-      "position": [-30.0, 0.0, 0.0],
-      "izhikevich": { "a": 0.02, "b": 0.2, "c": -65.0, "d": 8.0, "v_init": -65.0, "u_init": -13.0 },
-      "chemical": { "tau_clearance_ms": 3.0, "q_release": 1.0, "kd_saturation": 2.0, "glc_replenish_rate": 0.05, "glc_cost_per_spike": 0.06 }
-    }
-  ],
-  "edges": [
-    {
-      "id": 1,
-      "source": 1,
-      "target": 2,
-      "weight": 4.0,
-      "delay_ms": 2.0
-    }
-  ]
-}
-```
